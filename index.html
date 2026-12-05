@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PopToy Arcade | 精品休閒小遊戲平台</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #131b2e;
+      --surface-hover: #1c2742;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --accent: #facc15;
+      --vip: linear-gradient(135deg, #f59e0b, #ec4899);
+      --green: #22c55e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 頂部導覽列 */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(9, 13, 22, 0.88);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 20px;
+      font-weight: 900;
+      background: linear-gradient(90deg, #ff7eb3, #facc15, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .user-badge {
+      font-size: 13px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .vip-tag {
+      background: var(--vip);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .free-tag {
+      background: rgba(148, 163, 184, 0.2);
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 8px 14px;
+      transition: transform 0.12s, opacity 0.15s;
+    }
+    button:active { transform: scale(0.97); }
+    .btn-primary { background: var(--primary); color: #090d16; }
+    .btn-vip { background: var(--vip); color: #fff; box-shadow: 0 4px 16px rgba(236, 72, 153, 0.35); }
+    .btn-ghost { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+    .btn-play { background: var(--green); color: #fff; width: 100%; padding: 10px; font-size: 14px; }
+    .btn-locked { background: #334155; color: #facc15; width: 100%; padding: 10px; font-size: 14px; }
+
+    /* Hero 橫幅 */
+    .hero {
+      max-width: 1100px;
+      margin: 28px auto 12px;
+      padding: 0 20px;
+      width: 100%;
+    }
+    .hero-card {
+      background: radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.2), transparent 50%),
+                  radial-gradient(circle at 15% 80%, rgba(236, 72, 153, 0.18), transparent 50%),
+                  var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+    .hero h1 { font-size: 28px; margin-bottom: 8px; }
+    .hero p { color: var(--muted); font-size: 14px; max-width: 560px; line-height: 1.6; }
+
+    /* 遊戲列表網格 */
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 16px 20px 60px;
+      width: 100%;
+      flex: 1;
+    }
+    .section-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin: 16px 0 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .game-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+      gap: 18px;
+    }
+    .game-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.18s, border-color 0.18s;
+      position: relative;
+    }
+    .game-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+    .game-cover {
+      height: 150px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 56px;
+      position: relative;
+    }
+    .badge-corner {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .badge-free { background: rgba(34, 197, 94, 0.9); color: #fff; }
+    .badge-vip { background: var(--vip); color: #fff; }
+    .game-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .game-title { font-size: 17px; font-weight: 800; margin-bottom: 4px; }
+    .game-desc { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+
+    /* 全螢幕遊戲播放器 Modal */
+    .player-modal {
+      position: fixed;
+      inset: 0;
+      background: #05080f;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+    }
+    .player-topbar {
+      height: 52px;
+      background: #0f172a;
+      border-bottom: 1px solid var(--border);
+      padding: 0 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .player-frame-wrap {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #090d16;
+      padding: 8px;
+    }
+    iframe {
+      width: 100%;
+      max-width: 460px;
+      height: 100%;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: #1e293b;
+    }
+
+    /* 登入與 VIP 付費彈窗 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 15, 0.82);
+      backdrop-filter: blur(6px);
+      z-index: 90;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      width: 100%;
+      max-width: 400px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .modal-box h2 { font-size: 20px; margin-bottom: 8px; }
+    .modal-box p { font-size: 13px; color: var(--muted); margin-bottom: 16px; line-height: 1.5; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .form-group input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #090d16;
+      color: #fff;
+      font-size: 14px;
+    }
+    .plan-box {
+      background: #090d16;
+      border: 1px solid rgba(250, 204, 21, 0.4);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .plan-price { font-size: 24px; font-weight: 900; color: var(--accent); }
+    .plan-list { list-style: none; font-size: 12.5px; color: #e2e8f0; margin-top: 8px; line-height: 1.7; }
+    .divider {
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      margin: 12px 0;
+    }
+    .hidden { display: none !important; }
+    footer {
+      text-align: center;
+      padding: 20px;
+      font-size: 12px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 頂部導覽列 -->
+  <header>
+    <div class="brand">🎮 PopToy Arcade</div>
+    <div class="nav-actions">
+      <div class="user-badge" id="user-status-bar">
+        <span id="user-name-display">遊客 (未登入)</span>
+        <span class="free-tag" id="user-tier-badge">FREE</span>
+      </div>
+      <button class="btn-vip" id="nav-upgrade-btn" onclick="openVipModal()">👑 升級 VIP 暢玩全部</button>
+      <button class="btn-primary" id="nav-auth-btn" onclick="openAuthModal()">登入 / 註冊</button>
+      <button class="btn-ghost hidden" id="nav-logout-btn" onclick="logoutUser()">登出</button>
+    </div>
+  </header>
+
+  <!-- 網站主視覺橫幅 -->
+  <section class="hero">
+    <div class="hero-card">
+      <div>
+        <h1>登入即玩原創休閒小遊戲</h1>
+        <p>免費玩家可無限暢玩精選主打遊戲；開通 <strong>VIP 全站通行證</strong>，即可解鎖全部獨家街機遊戲與未來所有新上架作品！</p>
+      </div>
+      <div>
+        <button class="btn-vip" style="padding: 12px 20px; font-size: 15px;" onclick="openVipModal()">✨ 解鎖全站遊戲庫</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 遊戲大廳列表 -->
+  <main>
+    <div class="section-title">🕹️ 全部遊戲（點擊立即開玩）</div>
+    <div class="game-grid" id="game-grid"></div>
+  </main>
+
+  <footer>
+    © 2026 PopToy Arcade • Powered by Vercel
+  </footer>
+
+  <!-- 內嵌遊戲遊玩視窗 -->
+  <div class="player-modal hidden" id="player-modal">
+    <div class="player-topbar">
+      <strong id="playing-game-title">Skyward Dash</strong>
+      <div style="display:flex; gap:8px;">
+        <a id="open-external-link" href="https://skyward-dash.vercel.app/" target="_blank" style="text-decoration:none;">
+          <button class="btn-ghost">新視窗開啟 ↗</button>
+        </a>
+        <button class="btn-primary" onclick="closeGamePlayer()">✕ 返回大廳</button>
+      </div>
+    </div>
+    <div class="player-frame-wrap">
+      <iframe id="game-iframe" src="" allow="autoplay; fullscreen"></iframe>
+    </div>
+  </div>
+
+  <!-- 玩家登入 / 註冊彈窗 -->
+  <div class="modal-backdrop hidden" id="auth-modal">
+    <div class="modal-box">
+      <h2>玩家帳號登入</h2>
+      <p>登入後可保存你的 VIP 會員資格與遊戲通行權限。</p>
+      <div class="form-group">
+        <label>玩家暱稱 / Email</label>
+        <input type="text" id="login-username" placeholder="例如：Player01 或 your@email.com" />
+      </div>
+      <div class="form-group">
+        <label>密碼</label>
+        <input type="password" id="login-password" placeholder="輸入任意密碼即可登入或自動註冊" />
+      </div>
+      <button class="btn-primary" style="width:100%; padding:11px; margin-top:4px;" onclick="submitLogin()">立即登入 / 註冊</button>
+      <button class="btn-ghost" style="width:100%; margin-top:8px;" onclick="closeModals()">取消</button>
+    </div>
+  </div>
+
+  <!-- VIP 付費解鎖彈窗 -->
+  <div class="modal-backdrop hidden" id="vip-modal">
+    <div class="modal-box">
+      <h2>👑 開通 VIP 全站通行證</h2>
+      <p>一次付費，立即解鎖網站內所有鎖定小遊戲與後續更新遊戲。</p>
+      <div class="plan-box">
+        <div class="plan-price">HK$ 38 <span style="font-size:12px; color:#94a3b8; font-weight:400;">/ 永久暢玩版</span></div>
+        <ul class="plan-list">
+          <li>✅ 解鎖全站所有 VIP 專屬小遊戲</li>
+          <li>✅ 未來新上架遊戲自動免費解鎖</li>
+          <li>✅ 專屬 VIP 皇冠徽章標識</li>
+        </ul>
+      </div>
+
+      <!-- 正式接入 Stripe / 第三方收款連結按鈕 -->
+      <button class="btn-vip" style="width:100%; padding:11px;" onclick="handleRealPayment()">💳 前往線上付款開通 VIP</button>
+
+      <div class="divider">── 開發測試 / 兌換碼快速開通 ──</div>
+      <div class="form-group" style="display:flex; gap:8px;">
+        <input type="text" id="vip-code-input" placeholder="輸入測試碼：VIP2026" />
+        <button class="btn-primary" onclick="redeemVipCode()">兌換</button>
+      </div>
+      <button class="btn-ghost" style="width:100%;" onclick="closeModals()">稍後再說</button>
+    </div>
+  </div>
+
+  <script>
+    // 遊戲資料庫：第一款直接嵌入你部署在 Vercel 的 Skyward Dash
+    const GAMES = [
+      {
+        id: 'skyward-dash',
+        title: 'Skyward Dash',
+        emoji: '🦊',
+        bg: 'linear-gradient(135deg, #0e7490, #38bdf8)',
+        desc: '操控 10 款潮玩角色向深空跳躍攀升！收集水果加速、閃避炸彈並累積星幣解鎖稀有角色。',
+        url: 'https://skyward-dash.vercel.app/',
+        isVip: false
+      },
+      {
+        id: 'neon-galaxy',
+        title: 'Neon Galaxy Shooter',
+        emoji: '🚀',
+        bg: 'linear-gradient(135deg, #312e81, #7c3aed)',
+        desc: '霓虹星際彈幕射擊，升級雙重雷射武器挑戰深空 Boss（VIP 專屬遊戲）。',
+        url: '', // 日後部署第二款遊戲到 Vercel 後，把網址貼在這裡即可
+        isVip: true
+      },
+      {
+        id: 'boba-match',
+        title: 'Boba Pop Puzzle',
+        emoji: '🧋',
+        bg: 'linear-gradient(135deg, #be185d, #f472b6)',
+        desc: '珍珠奶茶主題連鎖消除益智遊戲，挑戰高分連擊（VIP 專屬遊戲）。',
+        url: '',
+        isVip: true
+      },
+      {
+        id: 'cyber-drift',
+        title: 'Pixel Drift Turbo',
+        emoji: '🏎️',
+        bg: 'linear-gradient(135deg, #b45309, #f59e0b)',
+        desc: '復古像素風格極速甩尾賽車，收集氮氣衝刺終點線（VIP 專屬遊戲）。',
+        url: '',
+        isVip: true
+      }
+    ];
+
+    // 會員狀態管理（儲存於瀏覽器 localStorage）
+    let currentUser = JSON.parse(localStorage.getItem('portal_user') || 'null');
+
+    function saveUser() {
+      if (currentUser) {
+        localStorage.setItem('portal_user', JSON.stringify(currentUser));
+      } else {
+        localStorage.removeItem('portal_user');
+      }
+      renderUI();
+    }
+
+    function renderUI() {
+      const nameEl = document.getElementById('user-name-display');
+      const tierEl = document.getElementById('user-tier-badge');
+      const authBtn = document.getElementById('nav-auth-btn');
+      const logoutBtn = document.getElementById('nav-logout-btn');
+      const upgradeBtn = document.getElementById('nav-upgrade-btn');
+
+      if (currentUser) {
+        nameEl.textContent = currentUser.name;
+        authBtn.classList.add('hidden');
+        logoutBtn.classList.remove('hidden');
+        if (currentUser.isVip) {
+          tierEl.textContent = 'VIP 全部解鎖';
+          tierEl.className = 'vip-tag';
+          upgradeBtn.classList.add('hidden');
+        } else {
+          tierEl.textContent = 'FREE 會員';
+          tierEl.className = 'free-tag';
+          upgradeBtn.classList.remove('hidden');
+        }
+      } else {
+        nameEl.textContent = '遊客 (未登入)';
+        tierEl.textContent = 'GUEST';
+        tierEl.className = 'free-tag';
+        authBtn.classList.remove('hidden');
+        logoutBtn.classList.add('hidden');
+        upgradeBtn.classList.remove('hidden');
+      }
+
+      // 渲染遊戲卡片
+      const grid = document.getElementById('game-grid');
+      grid.innerHTML = GAMES.map(game => {
+        const canPlay = !game.isVip || (currentUser && currentUser.isVip);
+        return `
+          <div class="game-card">
+            <div class="game-cover" style="background: ${game.bg};">
+              <span>${game.emoji}</span>
+              <span class="badge-corner ${game.isVip ? 'badge-vip' : 'badge-free'}">
+                ${game.isVip ? '👑 VIP 專屬' : '🆓 免費暢玩'}
+              </span>
+            </div>
+            <div class="game-body">
+              <div>
+                <div class="game-title">${game.title}</div>
+                <div class="game-desc">${game.desc}</div>
+              </div>
+              <button class="${canPlay ? 'btn-play' : 'btn-locked'}" onclick="handleGameClick('${game.id}')">
+                ${canPlay ? '▶ 立即遊玩' : '🔒 開通 VIP 解鎖遊玩'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function handleGameClick(gameId) {
+      const game = GAMES.find(g => g.id === gameId);
+      if (!game) return;
+
+      // 檢查是否需要 VIP 權限
+      if (game.isVip) {
+        if (!currentUser) {
+          alert('請先登入玩家帳號，再升級 VIP 解鎖全部遊戲！');
+          openAuthModal();
+          return;
+        }
+        if (!currentUser.isVip) {
+          openVipModal();
+          return;
+        }
+      }
+
+      // 若為尚未填入網址的預留遊戲
+      if (!game.url) {
+        alert(`🎉 你已擁有 VIP 權限！《${game.title}》即將上線，日後只要將 Vercel 遊戲網址填入 GAMES 陣列即可直接遊玩。`);
+        return;
+      }
+
+      // 開啟內嵌全螢幕播放器
+      document.getElementById('playing-game-title').textContent = game.title;
+      document.getElementById('open-external-link').href = game.url;
+      document.getElementById('game-iframe').src = game.url;
+      document.getElementById('player-modal').classList.remove('hidden');
+    }
+
+    function closeGamePlayer() {
+      document.getElementById('player-modal').classList.add('hidden');
+      document.getElementById('game-iframe').src = ''; // 停止遊戲背景音效
+    }
+
+    function openAuthModal() {
+      closeModals();
+      document.getElementById('auth-modal').classList.remove('hidden');
+    }
+
+    function openVipModal() {
+      if (!currentUser) {
+        alert('請先登入玩家帳號，方便將 VIP 資格綁定到你的帳號上！');
+        openAuthModal();
+        return;
+      }
+      closeModals();
+      document.getElementById('vip-modal').classList.remove('hidden');
+    }
+
+    function closeModals() {
+      document.getElementById('auth-modal').classList.add('hidden');
+      document.getElementById('vip-modal').classList.add('hidden');
+    }
+
+    function submitLogin() {
+      const username = document.getElementById('login-username').value.trim();
+      if (!username) {
+        alert('請輸入玩家暱稱或 Email');
+        return;
+      }
+      // 讀取該帳號過去是否已開通 VIP
+      const savedVipMap = JSON.parse(localStorage.getItem('portal_vip_accounts') || '{}');
+      currentUser = {
+        name: username,
+        isVip: Boolean(savedVipMap[username])
+      };
+      saveUser();
+      closeModals();
+    }
+
+    function logoutUser() {
+      currentUser = null;
+      saveUser();
+    }
+
+    function activateVipForCurrentUser() {
+      if (!currentUser) return;
+      currentUser.isVip = true;
+      const savedVipMap = JSON.parse(localStorage.getItem('portal_vip_accounts') || '{}');
+      savedVipMap[currentUser.name] = true;
+      localStorage.setItem('portal_vip_accounts', JSON.stringify(savedVipMap));
+      saveUser();
+      closeModals();
+      alert(`🎉 恭喜 ${currentUser.name}！已成功開通 VIP 全站通行證，現在可以暢玩全部遊戲了！`);
+    }
+
+    function redeemVipCode() {
+      const code = document.getElementById('vip-code-input').value.trim().toUpperCase();
+      if (code === 'VIP2026') {
+        activateVipForCurrentUser();
+      } else {
+        alert('兌換碼無效，測試請輸入：VIP2026');
+      }
+    }
+
+    function handleRealPayment() {
+      // 日後若申請好 Stripe Payment Link，可取消下方註解並填入你的收款網址：
+      // window.open('https://buy.stripe.com/你的收款連結', '_blank');
+      const confirmDemo = confirm('目前尚未綁定 Stripe 正式收款網址。\n是否要模擬「付款成功」立即開通當前帳號的 VIP 權限？');
+      if (confirmDemo) {
+        activateVipForCurrentUser();
+      }
+    }
+
+    renderUI();
+  </script>
+</body>
+</html>
