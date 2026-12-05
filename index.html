@@ -121,7 +121,6 @@
     .game-meta { font-size: 11.5px; color: #38bdf8; font-weight: 700; margin-bottom: 6px; }
     .game-desc { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
 
-    /* Strategy & How-To Guide Section */
     .guide-panel {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -304,7 +303,6 @@
         </div>
         <div class="game-grid" id="game-grid"></div>
 
-        <!-- Gameplay & Strategy Guide -->
         <section class="guide-panel" id="guide-section">
           <div class="section-title" style="margin-bottom: 4px;">
             <span id="guide-section-title">📖 玩法指南與高分攻略</span>
@@ -340,7 +338,7 @@
             <h3 id="ads-panel-title">📢 H5 Games Ads 狀態</h3>
             <span class="ad-status-pill sandbox" id="ads-status-badge">STANDBY</span>
           </div>
-          <p class="game-desc" id="ads-panel-desc" style="margin-bottom: 10px;">支援 Google AdSense H5 Games Ads Placement API（`adBreak` 自然空檔插頁），填入 Publisher ID 即可啟用。</p>
+          <p class="game-desc" id="ads-panel-desc" style="margin-bottom: 10px;">已整合 Google AdSense H5 Games Ads Placement API（adBreak 自然空檔插頁），填入 Publisher ID 即可啟用。</p>
           <button class="btn-ghost" id="btn-open-ads-config" style="width:100%; font-size:12px;" onclick="openInfoModal('ads')">⚙️ 設定 AdSense H5 參數</button>
         </div>
       </aside>
@@ -448,10 +446,6 @@
   <script>
     const MAX_SINGLE_RUN_SCORE = 50000;
 
-    /**
-     * Google AdSense H5 Games Ads (Ad Placement API) Controller
-     * Configures adsbygoogle.js, adConfig(), and adBreak() for natural transition breaks.
-     */
     const AdSenseH5Controller = (function () {
       let config = {
         clientId: localStorage.getItem('poptoy_adsense_cid') || '',
@@ -460,6 +454,7 @@
       };
       let sdkConfigured = false;
       let scriptInjected = false;
+      let breakInProgress = false;
 
       function ensureScriptAndConfig() {
         if (!config.clientId || !config.clientId.startsWith('ca-pub-')) {
@@ -495,20 +490,24 @@
 
       function triggerBreak(placementName, onComplete) {
         const done = () => {
+          breakInProgress = false;
           if (typeof onComplete === 'function') onComplete();
         };
+        if (breakInProgress) {
+          done();
+          return;
+        }
         const ready = ensureScriptAndConfig();
         if (!ready || typeof window.adBreak !== 'function') {
           done();
           return;
         }
+        breakInProgress = true;
         try {
           window.adBreak({
             type: 'browse',
             name: placementName || 'lobby_transition',
-            beforeAd: () => {
-              // Pause active audio/loop if needed
-            },
+            beforeAd: () => {},
             afterAd: () => {
               done();
             },
@@ -570,11 +569,11 @@
           },
           {
             title: '🍓🍍🍑 三大水果道具特效',
-            body: '莓果（🍓）提供額外加分與彈跳；菠蘿（🍍）啟動高速衝刺與短暫護盾感；蜜桃（🍑）可清除畫面上炸彈並加分。'
+            body: '莓果（🍓）提供額外加分與彈跳；菠蘿（🍍）啟動高速衝刺；蜜桃（🍑）可清除畫面上炸彈並加分。'
           },
           {
-            title: '💣 炸彈規避與角色加成',
-            body: '中後期空中會出現炸彈（💣），撞擊會直接觸發爆炸結算。解鎖稀有角色（如 CocoMonk、MintDolp、NebulaAli）可降低炸彈出現機率。'
+            title: '💣 炸彈規避與單局復活',
+            body: '中後期空中會出現炸彈（💣），撞擊會直接爆炸。單局結束時可選擇看獎勵廣告復活一次（1.6 秒安全保護），或解鎖稀有角色降低炸彈機率。'
           },
           {
             title: '⭐ 星幣累積與網名排行榜',
@@ -591,7 +590,7 @@
         adsPanelTitle: '📢 H5 Games Ads 狀態',
         adsBadgeLive: 'READY',
         adsBadgeStandby: 'STANDBY',
-        adsPanelDesc: '已整合 Google AdSense H5 Games Ads Placement API（adBreak 自然空檔插頁），填入 Publisher ID 即可啟用。',
+        adsPanelDesc: '已整合 Google AdSense H5 Games Ads Placement API（adBreak 自然空檔插頁與獎勵廣告），填入 Publisher ID 即可啟用。',
         adsOpenConfigBtn: '⚙️ 設定 AdSense H5 參數',
         authTitle: '登入 PopToy Arcade',
         authPrivacy: '🛡️ <strong>隱私保護設計：</strong>我們僅記錄你的 Google ID 作為帳號識別碼，登入後可自訂專屬<strong>網名</strong>，全站不會顯示你的真實姓名。',
@@ -642,7 +641,7 @@
           },
           {
             title: '3. 廣告服務與第三方聲明（AdSense H5 Games Ads）',
-            body: '為維持免費遊戲內容的持續開發，本站已接入 Google AdSense H5 Games Ads Placement API（adBreak），僅在自然轉場空檔顯示廣告。第三方廣告供應商可能依其隱私政策使用 Cookie 或裝置識別技術提供相關廣告。'
+            body: '為維持免費遊戲內容的持續開發，本站與內嵌遊戲已整合 Google AdSense H5 Games Ads Placement API（adBreak），僅在自然轉場空檔顯示插頁廣告，或於玩家主動點擊時提供獎勵型廣告（如額外星幣或單局復活）。第三方廣告供應商可能依其隱私政策使用 Cookie 或裝置識別技術。'
           },
           {
             title: '4. 公平遊玩規範',
@@ -670,7 +669,7 @@
         heroSubtitle: 'Link your Google ID and pick a custom gaming nickname—your real name is never shown! Play free games or unlock all with VIP.',
         heroCta: '✨ Unlock All Games', gamesSection: '🕹️ All Games Lobby',
         guideSection: '📖 How to Play & Strategy Guide',
-        guideSubtitle: 'Master platform rhythm, fruit power-ups, and bomb avoidance to earn Stars and unlock all 10 pop buddies.',
+        guideSubtitle: 'Master platform rhythm, fruit power-ups, bomb avoidance, and single-run revives to unlock all 10 pop buddies.',
         guideCards: [
           {
             title: '🕹️ Smooth Controls & Rhythm',
@@ -681,8 +680,8 @@
             body: 'Berry (🍓) awards bonus points & bounce; Pineapple (🍍) triggers high-speed Fruit Boost; Peach (🍑) clears active bombs on screen and grants points.'
           },
           {
-            title: '💣 Bomb Hazards & Perks',
-            body: 'Bombs (💣) appear in higher zones and trigger an instant explosion on hit. Rare buddies (CocoMonk, MintDolp, NebulaAli) reduce bomb encounter rates.'
+            title: '💣 Bomb Hazards & Ad Revive',
+            body: 'Bombs (💣) appear in higher zones and trigger an instant explosion on hit. Use a one-time rewarded ad revive on Game Over (1.6s safety shield) or unlock rare buddies to lower bomb odds.'
           },
           {
             title: '⭐ Stars & Nickname Leaderboard',
@@ -699,7 +698,7 @@
         adsPanelTitle: '📢 H5 Games Ads Status',
         adsBadgeLive: 'READY',
         adsBadgeStandby: 'STANDBY',
-        adsPanelDesc: 'Integrated with Google AdSense H5 Games Ads Placement API (adBreak at natural transitions). Add your Publisher ID to activate.',
+        adsPanelDesc: 'Integrated with Google AdSense H5 Games Ads Placement API (adBreak transitions & rewarded ads). Add your Publisher ID to activate.',
         adsOpenConfigBtn: '⚙️ Configure AdSense H5',
         authTitle: 'Sign In to PopToy Arcade',
         authPrivacy: '🛡️ <strong>Privacy-First Login:</strong> Only your Google ID is recorded as your account key. You choose a custom <strong>Nickname</strong> to display—your real name is never shown.',
@@ -750,7 +749,7 @@
           },
           {
             title: '3. Advertising & Third-Party Services (AdSense H5 Games Ads)',
-            body: 'To keep mini-games free to play, this site integrates the Google AdSense H5 Games Ads Placement API (adBreak) during natural transition breaks. Third-party ad providers may use cookies or device identifiers per their privacy policies.'
+            body: 'To keep mini-games free to play, this portal and embedded games integrate the Google AdSense H5 Games Ads Placement API (adBreak) during natural transition breaks, plus opt-in rewarded ads (such as bonus stars or single-run revives). Third-party ad providers may use cookies or device identifiers per their privacy policies.'
           },
           {
             title: '4. Fair Play Policy',
