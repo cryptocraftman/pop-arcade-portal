@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PopToy Arcade | Multi-Game Portal & Strategy Guide</title>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <!-- Google AdSense / H5 Games Ads Placement API Loader (dynamically initialized when Publisher ID is set) -->
-  <script id="adsense-h5-script" async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
+  <!-- Google AdSense & H5 Games Ads Placement API Loader -->
+  <script id="adsense-h5-script" async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4848908656101788"
+       crossorigin="anonymous"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -336,7 +337,7 @@
         <div class="lb-panel">
           <div class="lb-header">
             <h3 id="ads-panel-title">📢 H5 Games Ads 狀態</h3>
-            <span class="ad-status-pill sandbox" id="ads-status-badge">STANDBY</span>
+            <span class="ad-status-pill" id="ads-status-badge">READY</span>
           </div>
           <p class="game-desc" id="ads-panel-desc" style="margin-bottom: 10px;">已整合 Google AdSense H5 Games Ads Placement API（adBreak 自然空檔插頁），填入 Publisher ID 即可啟用。</p>
           <button class="btn-ghost" id="btn-open-ads-config" style="width:100%; font-size:12px;" onclick="openInfoModal('ads')">⚙️ 設定 AdSense H5 參數</button>
@@ -445,10 +446,11 @@
 
   <script>
     const MAX_SINGLE_RUN_SCORE = 50000;
+    const DEFAULT_ADSENSE_CLIENT_ID = 'ca-pub-4848908656101788';
 
     const AdSenseH5Controller = (function () {
       let config = {
-        clientId: localStorage.getItem('poptoy_adsense_cid') || '',
+        clientId: localStorage.getItem('poptoy_adsense_cid') || DEFAULT_ADSENSE_CLIENT_ID,
         frequencyHint: localStorage.getItem('poptoy_adsense_freq') || '30s',
         testMode: localStorage.getItem('poptoy_adsense_test') === 'true'
       };
@@ -522,7 +524,7 @@
 
       function updateSettings(newClientId, newFreq, newTestMode) {
         config = {
-          clientId: (newClientId || '').trim(),
+          clientId: (newClientId || '').trim() || DEFAULT_ADSENSE_CLIENT_ID,
           frequencyHint: (newFreq || '30s').trim(),
           testMode: Boolean(newTestMode)
         };
@@ -590,7 +592,7 @@
         adsPanelTitle: '📢 H5 Games Ads 狀態',
         adsBadgeLive: 'READY',
         adsBadgeStandby: 'STANDBY',
-        adsPanelDesc: '已整合 Google AdSense H5 Games Ads Placement API（adBreak 自然空檔插頁），填入 Publisher ID 即可啟用。',
+        adsPanelDesc: '已整合 Google AdSense H5 Games Ads Placement API（adBreak 自然空檔插頁與獎勵廣告），已綁定 Publisher ID。',
         adsOpenConfigBtn: '⚙️ 設定 AdSense H5 參數',
         authTitle: '登入 PopToy Arcade',
         authPrivacy: '🛡️ <strong>隱私保護設計：</strong>我們僅記錄你的 Google ID 作為帳號識別碼，登入後可自訂專屬<strong>網名</strong>，全站不會顯示你的真實姓名。',
@@ -649,7 +651,7 @@
           }
         ],
         adsModalTitle: '📢 Google AdSense H5 Games Ads 設定',
-        adsModalIntro: '填入你的 AdSense 發佈商編號（例如 ca-pub-XXXXXXXXXXXXXXXX）以啟用 H5 Games Ads Placement API；未填寫時會安全略過不影響遊玩。',
+        adsModalIntro: '已預設綁定發佈商編號 ca-pub-4848908656101788 以啟用 H5 Games Ads Placement API；如需在開發階段预览測試廣告，可勾選下方測試模式。',
         adsCidLabel: 'AdSense Publisher ID (ca-pub-...)',
         adsFreqLabel: '廣告頻率提示（data-ad-frequency-hint，例如 30s / 60s）',
         adsTestCheckbox: '啟用開發測試模式（data-adbreak-test="on"）',
@@ -698,7 +700,7 @@
         adsPanelTitle: '📢 H5 Games Ads Status',
         adsBadgeLive: 'READY',
         adsBadgeStandby: 'STANDBY',
-        adsPanelDesc: 'Integrated with Google AdSense H5 Games Ads Placement API (adBreak transitions & rewarded ads). Add your Publisher ID to activate.',
+        adsPanelDesc: 'Integrated with Google AdSense H5 Games Ads Placement API (adBreak transitions & rewarded ads) with active Publisher ID.',
         adsOpenConfigBtn: '⚙️ Configure AdSense H5',
         authTitle: 'Sign In to PopToy Arcade',
         authPrivacy: '🛡️ <strong>Privacy-First Login:</strong> Only your Google ID is recorded as your account key. You choose a custom <strong>Nickname</strong> to display—your real name is never shown.',
@@ -757,7 +759,7 @@
           }
         ],
         adsModalTitle: '📢 Google AdSense H5 Games Ads Config',
-        adsModalIntro: 'Enter your AdSense Publisher ID (e.g. ca-pub-XXXXXXXXXXXXXXXX) to enable the H5 Games Ads Placement API. When blank, ad breaks safely pass through without blocking gameplay.',
+        adsModalIntro: 'Pre-configured with Publisher ID ca-pub-4848908656101788 for the H5 Games Ads Placement API. Enable Test Mode below if you want to preview test ads during development.',
         adsCidLabel: 'AdSense Publisher ID (ca-pub-...)',
         adsFreqLabel: 'Frequency Hint (data-ad-frequency-hint, e.g. 30s / 60s)',
         adsTestCheckbox: 'Enable Test Mode (data-adbreak-test="on")',
@@ -1156,7 +1158,7 @@
           </div>
           <div class="form-group">
             <label for="ads-cid-input">${t.adsCidLabel}</label>
-            <input type="text" id="ads-cid-input" value="${cfg.clientId}" placeholder="ca-pub-1234567890123456" />
+            <input type="text" id="ads-cid-input" value="${cfg.clientId}" placeholder="ca-pub-4848908656101788" />
           </div>
           <div class="form-group">
             <label for="ads-freq-input">${t.adsFreqLabel}</label>
