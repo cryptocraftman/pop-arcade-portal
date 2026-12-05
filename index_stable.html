@@ -1,0 +1,1424 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PopToy Arcade | Multi-Game Portal & Strategy Guide</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <!-- Google AdSense / H5 Games Ads Placement API Loader (dynamically initialized when Publisher ID is set) -->
+  <script id="adsense-h5-script" async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #131b2e;
+      --surface-alt: #1a243d;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --accent: #facc15;
+      --vip: linear-gradient(135deg, #f59e0b, #ec4899);
+      --green: #22c55e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(9, 13, 22, 0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .brand {
+      font-size: 20px;
+      font-weight: 900;
+      background: linear-gradient(90deg, #ff7eb3, #facc15, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .nav-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .user-badge {
+      font-size: 13px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 5px 12px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .user-badge.clickable { cursor: pointer; transition: border-color 0.15s; }
+    .user-badge.clickable:hover { border-color: var(--primary); }
+    .vip-tag { background: var(--vip); color: #fff; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
+    .free-tag { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 8px 13px;
+      transition: transform 0.12s;
+    }
+    button:active { transform: scale(0.97); }
+    .btn-primary { background: var(--primary); color: #090d16; }
+    .btn-vip { background: var(--vip); color: #fff; box-shadow: 0 4px 16px rgba(236, 72, 153, 0.35); }
+    .btn-ghost { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+    .btn-lang { background: #1e293b; color: #facc15; border: 1px solid rgba(250, 204, 21, 0.35); }
+    .btn-play { background: var(--green); color: #fff; width: 100%; padding: 10px; font-size: 14px; }
+    .btn-locked { background: #334155; color: #facc15; width: 100%; padding: 10px; font-size: 14px; }
+    .btn-google {
+      background: #fff; color: #1e293b; width: 100%; padding: 12px; font-size: 14px;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      box-shadow: 0 4px 14px rgba(255, 255, 255, 0.12);
+    }
+    .container { max-width: 1140px; margin: 0 auto; padding: 20px 20px 60px; width: 100%; flex: 1; }
+    .hero-card {
+      background: radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.2), transparent 50%),
+                  radial-gradient(circle at 15% 80%, rgba(236, 72, 153, 0.18), transparent 50%),
+                  var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px 28px;
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .hero-card h1 { font-size: 26px; margin-bottom: 6px; }
+    .hero-card p { color: var(--muted); font-size: 14px; max-width: 600px; line-height: 1.55; }
+    .portal-layout { display: grid; grid-template-columns: 1fr 340px; gap: 24px; align-items: start; }
+    @media (max-width: 900px) { .portal-layout { grid-template-columns: 1fr; } }
+    .section-title { font-size: 18px; font-weight: 800; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; }
+    .game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 16px; margin-bottom: 28px; }
+    .game-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      overflow: hidden; display: flex; flex-direction: column; transition: transform 0.18s, border-color 0.18s;
+    }
+    .game-card:hover { transform: translateY(-4px); border-color: rgba(56, 189, 248, 0.45); }
+    .game-cover { height: 138px; display: flex; align-items: center; justify-content: center; font-size: 52px; position: relative; }
+    .badge-corner { position: absolute; top: 10px; right: 10px; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px; }
+    .badge-free { background: rgba(34, 197, 94, 0.92); color: #fff; }
+    .badge-vip { background: var(--vip); color: #fff; }
+    .game-body { padding: 15px; display: flex; flex-direction: column; flex: 1; justify-content: space-between; gap: 12px; }
+    .game-title { font-size: 16px; font-weight: 800; margin-bottom: 4px; }
+    .game-meta { font-size: 11.5px; color: #38bdf8; font-weight: 700; margin-bottom: 6px; }
+    .game-desc { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+
+    .guide-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .guide-card {
+      background: var(--surface-alt);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .guide-card h4 {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    .guide-card p {
+      font-size: 12.5px;
+      color: #cbd5e1;
+      line-height: 1.55;
+    }
+    .tip-highlight {
+      margin-top: 12px;
+      background: rgba(56, 189, 248, 0.09);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 12.5px;
+      color: #e0f2fe;
+      line-height: 1.5;
+    }
+
+    .lb-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px; margin-bottom: 18px; }
+    .lb-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .lb-header h3 { font-size: 15px; font-weight: 800; }
+    .lb-sub { font-size: 11px; color: var(--muted); }
+    .lb-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 13px; }
+    .lb-item:last-child { border-bottom: none; }
+    .lb-left { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
+    .rank-num { width: 22px; height: 22px; border-radius: 6px; background: var(--surface-alt); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900; color: var(--muted); flex-shrink: 0; }
+    .rank-1 { background: rgba(250, 204, 21, 0.2); color: #facc15; }
+    .rank-2 { background: rgba(226, 232, 240, 0.2); color: #e2e8f0; }
+    .rank-3 { background: rgba(251, 146, 60, 0.2); color: #fb923c; }
+    .lb-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lb-val { font-weight: 800; color: var(--primary); font-size: 12.5px; flex-shrink: 0; }
+    .heat-bar-bg { width: 100%; height: 5px; background: #090d16; border-radius: 999px; margin-top: 4px; overflow: hidden; }
+    .heat-bar-fill { height: 100%; background: linear-gradient(90deg, #f59e0b, #ef4444); border-radius: 999px; }
+    .ad-status-pill {
+      display: inline-block;
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.16);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      font-weight: 700;
+    }
+    .ad-status-pill.sandbox {
+      background: rgba(250, 204, 21, 0.14);
+      color: #fde047;
+      border-color: rgba(250, 204, 21, 0.35);
+    }
+    .player-modal { position: fixed; inset: 0; background: #05080f; z-index: 100; display: flex; flex-direction: column; }
+    .player-topbar { height: 52px; background: #0f172a; border-bottom: 1px solid var(--border); padding: 0 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .player-frame-wrap { flex: 1; display: flex; justify-content: center; align-items: center; background: #090d16; padding: 8px; }
+    iframe { width: 100%; max-width: 460px; height: 100%; border: 1px solid var(--border); border-radius: 14px; background: #1e293b; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(5, 8, 15, 0.84); backdrop-filter: blur(6px); z-index: 90; display: flex; justify-content: center; align-items: center; padding: 16px; }
+    .modal-box { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; width: 100%; max-width: 410px; padding: 24px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65); }
+    .modal-box.wide-modal { max-width: 540px; }
+    .modal-box h2 { font-size: 20px; margin-bottom: 8px; }
+    .modal-box p { font-size: 13px; color: var(--muted); margin-bottom: 14px; line-height: 1.55; }
+    .info-scroll-body {
+      max-height: 58vh;
+      overflow-y: auto;
+      padding-right: 4px;
+      margin-bottom: 14px;
+    }
+    .info-section {
+      background: #090d16;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+    .info-section h4 {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--primary);
+      margin-bottom: 5px;
+    }
+    .info-section p {
+      font-size: 12.5px;
+      color: #cbd5e1;
+      margin-bottom: 0;
+      line-height: 1.55;
+    }
+    .privacy-note { background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.25); color: #bae6fd; font-size: 11.5px; padding: 8px 10px; border-radius: 10px; margin-bottom: 14px; line-height: 1.45; }
+    .id-badge-box { background: #090d16; border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; font-size: 12px; color: var(--muted); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .id-badge-box code { color: #38bdf8; font-weight: 700; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .form-group input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: #090d16; color: #fff; font-size: 13.5px; }
+    .plan-box { background: #090d16; border: 1px solid rgba(250, 204, 21, 0.4); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    .plan-price { font-size: 24px; font-weight: 900; color: var(--accent); }
+    .plan-list { list-style: none; font-size: 12.5px; color: #e2e8f0; margin-top: 8px; line-height: 1.7; }
+    .divider { text-align: center; font-size: 11px; color: var(--muted); margin: 12px 0; }
+    .hidden { display: none !important; }
+    footer {
+      text-align: center;
+      padding: 20px 16px;
+      font-size: 12px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+    .footer-link-btn {
+      background: transparent;
+      color: #cbd5e1;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .footer-link-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">🎮 PopToy Arcade</div>
+    <div class="nav-actions">
+      <button class="btn-lang" id="lang-toggle-btn" onclick="toggleLanguage()">🌐 English</button>
+      <div class="user-badge" id="user-badge-box" onclick="handleBadgeClick()">
+        <span id="user-name-display">Guest</span>
+        <span class="free-tag" id="user-tier-badge">GUEST</span>
+      </div>
+      <button class="btn-vip" id="nav-upgrade-btn" onclick="openVipModal()">👑 升級 VIP</button>
+      <button class="btn-primary" id="nav-auth-btn" onclick="openAuthModal()">Google 登入</button>
+      <button class="btn-ghost hidden" id="nav-edit-name-btn" onclick="openNicknameModal()">✏️ 改網名</button>
+      <button class="btn-ghost hidden" id="nav-logout-btn" onclick="logoutUser()">登出</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <section class="hero-card">
+      <div>
+        <h1 id="hero-title">登入即玩原創休閒小遊戲</h1>
+        <p id="hero-subtitle">使用 Google ID 綁定帳號並自訂專屬網名，絕不公開真實姓名！免費暢玩精選遊戲，開通 VIP 解鎖全站遊戲庫。</p>
+      </div>
+      <div>
+        <button class="btn-vip" id="hero-cta-btn" style="padding: 12px 20px; font-size: 14px;" onclick="openVipModal()">✨ 解鎖全站遊戲庫</button>
+      </div>
+    </section>
+
+    <div class="portal-layout">
+      <div>
+        <div class="section-title">
+          <span id="games-section-title">🕹️ 全部遊戲大廳</span>
+        </div>
+        <div class="game-grid" id="game-grid"></div>
+
+        <section class="guide-panel" id="guide-section">
+          <div class="section-title" style="margin-bottom: 4px;">
+            <span id="guide-section-title">📖 玩法指南與高分攻略</span>
+          </div>
+          <p class="game-desc" id="guide-subtitle">掌握操作節奏、善用水果道具與炸彈規避技巧，快速累積星幣解鎖全部 10 款潮玩角色。</p>
+          <div class="guide-grid" id="guide-cards-grid"></div>
+          <div class="tip-highlight" id="guide-pro-tip"></div>
+        </section>
+      </div>
+
+      <aside>
+        <div class="lb-panel">
+          <div class="lb-header">
+            <h3 id="hot-lb-title">🔥 遊戲熱度排行</h3>
+            <span class="lb-sub" id="hot-lb-sub">依全站遊玩次數</span>
+          </div>
+          <div id="hot-games-list"></div>
+        </div>
+
+        <div class="lb-panel">
+          <div class="lb-header">
+            <h3 id="player-lb-title">🏆 玩家積分排行</h3>
+            <span class="lb-sub" id="player-lb-sub">玩家網名總積分</span>
+          </div>
+          <div id="top-players-list"></div>
+          <div style="margin-top: 12px;">
+            <button class="btn-ghost" id="btn-claim-checkin" style="width:100%; font-size:12px;" onclick="claimDailyPoints()">⭐ 每日簽到 +150 積分</button>
+          </div>
+        </div>
+
+        <div class="lb-panel">
+          <div class="lb-header">
+            <h3 id="ads-panel-title">📢 H5 Games Ads 狀態</h3>
+            <span class="ad-status-pill sandbox" id="ads-status-badge">STANDBY</span>
+          </div>
+          <p class="game-desc" id="ads-panel-desc" style="margin-bottom: 10px;">已整合 Google AdSense H5 Games Ads Placement API（adBreak 自然空檔插頁），填入 Publisher ID 即可啟用。</p>
+          <button class="btn-ghost" id="btn-open-ads-config" style="width:100%; font-size:12px;" onclick="openInfoModal('ads')">⚙️ 設定 AdSense H5 參數</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <footer>
+    <div class="footer-links">
+      <button class="footer-link-btn" id="footer-about-btn" onclick="openInfoModal('about')">ℹ️ 關於 PopToy Arcade</button>
+      <button class="footer-link-btn" id="footer-privacy-btn" onclick="openInfoModal('privacy')">🛡️ 隱私政策與玩家條款</button>
+      <button class="footer-link-btn" id="footer-ads-btn" onclick="openInfoModal('ads')">📢 H5 廣告設定</button>
+    </div>
+    <div id="footer-copy">© 2026 PopToy Arcade • Original HTML5 Casual Mini-Games • Privacy-First Gaming</div>
+  </footer>
+
+  <!-- Fullscreen Embedded Game Player -->
+  <div class="player-modal hidden" id="player-modal">
+    <div class="player-topbar">
+      <strong id="playing-game-title">Skyward Dash</strong>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <span id="playing-sync-toast" style="font-size:12px; color:#4ade80;"></span>
+        <a id="open-external-link" href="https://skyward-dash.vercel.app/" target="_blank" style="text-decoration:none;">
+          <button class="btn-ghost" id="btn-new-tab">新視窗開啟 ↗</button>
+        </a>
+        <button class="btn-primary" id="btn-back-lobby" onclick="closeGamePlayer()">✕ 返回大廳</button>
+      </div>
+    </div>
+    <div class="player-frame-wrap">
+      <iframe id="game-iframe" src="" allow="autoplay; fullscreen"></iframe>
+    </div>
+  </div>
+
+  <!-- Step 1: Google Sign-In Modal -->
+  <div class="modal-backdrop hidden" id="auth-modal">
+    <div class="modal-box">
+      <h2 id="auth-modal-title">登入 PopToy Arcade</h2>
+      <div class="privacy-note" id="auth-privacy-note">
+        🛡️ <strong>隱私保護設計：</strong>我們僅記錄你的 Google ID 作為帳號識別碼，登入後可自訂專屬<strong>網名</strong>，全站不會顯示你的真實姓名。
+      </div>
+      <button class="btn-google" onclick="handleGoogleSignIn()">
+        <span style="font-weight:900; color:#2563eb; font-size:16px;">G</span>
+        <span id="btn-google-text">使用 Google 帳號登入</span>
+      </button>
+      <details style="margin-top:14px; font-size:11.5px; color:#94a3b8;">
+        <summary style="cursor:pointer;" id="oauth-config-summary">⚙️ 站長設定：填入 Google OAuth Client ID（選填）</summary>
+        <div style="margin-top:6px;">
+          <input type="text" id="google-cid-input" placeholder="貼上 Google Cloud Client ID" style="width:100%; padding:7px; border-radius:8px; border:1px solid var(--border); background:#090d16; color:#fff; font-size:12px;" />
+          <button class="btn-ghost" style="width:100%; margin-top:6px; padding:6px; font-size:11.5px;" onclick="saveGoogleClientId()">儲存 Client ID</button>
+        </div>
+      </details>
+      <button class="btn-ghost" id="btn-auth-cancel" style="width:100%; margin-top:12px;" onclick="closeModals()">繼續以 Guest 身分瀏覽</button>
+    </div>
+  </div>
+
+  <!-- Step 2: Set / Edit Nickname Modal -->
+  <div class="modal-backdrop hidden" id="nickname-modal">
+    <div class="modal-box">
+      <h2 id="nick-modal-title">設定你的遊戲網名</h2>
+      <p id="nick-modal-desc">你的 Google ID 已成功綁定！請設定一個在排行榜與大廳公開顯示的網名（不會顯示真實姓名）。</p>
+      <div class="id-badge-box">
+        <span id="nick-id-label">綁定帳號 ID</span>
+        <code id="bound-google-id-display">GID_88421</code>
+      </div>
+      <div class="form-group">
+        <label id="label-nickname">專屬遊戲網名（Nickname）</label>
+        <input type="text" id="nickname-input" maxlength="20" placeholder="例如：MochiMaster / NeonFox" />
+      </div>
+      <button class="btn-primary" id="btn-save-nickname" style="width:100%; padding:11px;" onclick="saveNickname()">儲存網名並進入大廳</button>
+      <button class="btn-ghost" id="btn-nick-cancel" style="width:100%; margin-top:8px;" onclick="closeModals()">取消</button>
+    </div>
+  </div>
+
+  <!-- VIP Upgrade Modal -->
+  <div class="modal-backdrop hidden" id="vip-modal">
+    <div class="modal-box">
+      <h2 id="vip-modal-title">👑 開通 VIP 全站通行證</h2>
+      <p id="vip-modal-desc">一次付費，將 VIP 權限永久綁定至你的 Google ID，立即解鎖全站小遊戲。</p>
+      <div class="plan-box">
+        <div class="plan-price">HK$ 38 <span id="vip-plan-unit" style="font-size:12px; color:#94a3b8; font-weight:400;">/ 永久暢玩版</span></div>
+        <ul class="plan-list" id="vip-plan-list">
+          <li>✅ 解鎖全站所有 VIP 專屬小遊戲</li>
+          <li>✅ 未來新上架遊戲自動免費解鎖</li>
+          <li>✅ 排行榜專屬 VIP 皇冠標識</li>
+        </ul>
+      </div>
+      <button class="btn-vip" id="btn-pay-now" style="width:100%; padding:11px;" onclick="handleRealPayment()">💳 前往線上付款開通 VIP</button>
+      <div class="divider" id="vip-code-divider">── 開發測試 / 兌換碼快速開通 ──</div>
+      <div class="form-group" style="display:flex; gap:8px;">
+        <input type="text" id="vip-code-input" placeholder="VIP2026" />
+        <button class="btn-primary" id="btn-redeem-code" onclick="redeemVipCode()">兌換</button>
+      </div>
+      <button class="btn-ghost" id="btn-vip-later" style="width:100%;" onclick="closeModals()">稍後再說</button>
+    </div>
+  </div>
+
+  <!-- About, Privacy Policy & AdSense H5 Config Modal -->
+  <div class="modal-backdrop hidden" id="info-modal">
+    <div class="modal-box wide-modal">
+      <h2 id="info-modal-title">ℹ️ 關於 PopToy Arcade</h2>
+      <div class="info-scroll-body" id="info-modal-body"></div>
+      <button class="btn-primary" id="btn-info-close" style="width:100%; padding:10px;" onclick="closeModals()">關閉視窗</button>
+    </div>
+  </div>
+
+  <script>
+    const MAX_SINGLE_RUN_SCORE = 50000;
+
+    const AdSenseH5Controller = (function () {
+      let config = {
+        clientId: localStorage.getItem('poptoy_adsense_cid') || '',
+        frequencyHint: localStorage.getItem('poptoy_adsense_freq') || '30s',
+        testMode: localStorage.getItem('poptoy_adsense_test') === 'true'
+      };
+      let sdkConfigured = false;
+      let scriptInjected = false;
+      let breakInProgress = false;
+
+      function ensureScriptAndConfig() {
+        if (!config.clientId || !config.clientId.startsWith('ca-pub-')) {
+          return false;
+        }
+        if (!scriptInjected) {
+          const scriptEl = document.getElementById('adsense-h5-script');
+          if (scriptEl) {
+            scriptEl.setAttribute('data-ad-client', config.clientId);
+            scriptEl.setAttribute('data-ad-frequency-hint', config.frequencyHint || '30s');
+            if (config.testMode) {
+              scriptEl.setAttribute('data-adbreak-test', 'on');
+            } else {
+              scriptEl.removeAttribute('data-adbreak-test');
+            }
+            scriptInjected = true;
+          }
+        }
+        window.adsbygoogle = window.adsbygoogle || [];
+        if (!sdkConfigured && typeof window.adConfig === 'undefined') {
+          window.adConfig = function (cfg) {
+            window.adsbygoogle.push(cfg);
+          };
+          window.adConfig({
+            preloadAdBreaks: 'on',
+            sound: 'on',
+            onReady: () => {}
+          });
+          sdkConfigured = true;
+        }
+        return true;
+      }
+
+      function triggerBreak(placementName, onComplete) {
+        const done = () => {
+          breakInProgress = false;
+          if (typeof onComplete === 'function') onComplete();
+        };
+        if (breakInProgress) {
+          done();
+          return;
+        }
+        const ready = ensureScriptAndConfig();
+        if (!ready || typeof window.adBreak !== 'function') {
+          done();
+          return;
+        }
+        breakInProgress = true;
+        try {
+          window.adBreak({
+            type: 'browse',
+            name: placementName || 'lobby_transition',
+            beforeAd: () => {},
+            afterAd: () => {
+              done();
+            },
+            adBreakDone: () => {
+              done();
+            }
+          });
+        } catch (err) {
+          done();
+        }
+      }
+
+      function updateSettings(newClientId, newFreq, newTestMode) {
+        config = {
+          clientId: (newClientId || '').trim(),
+          frequencyHint: (newFreq || '30s').trim(),
+          testMode: Boolean(newTestMode)
+        };
+        localStorage.setItem('poptoy_adsense_cid', config.clientId);
+        localStorage.setItem('poptoy_adsense_freq', config.frequencyHint);
+        localStorage.setItem('poptoy_adsense_test', String(config.testMode));
+        scriptInjected = false;
+        sdkConfigured = false;
+        ensureScriptAndConfig();
+      }
+
+      function getConfig() {
+        return { ...config };
+      }
+
+      function isConfigured() {
+        return Boolean(config.clientId && config.clientId.startsWith('ca-pub-'));
+      }
+
+      return {
+        ensureScriptAndConfig,
+        triggerBreak,
+        updateSettings,
+        getConfig,
+        isConfigured
+      };
+    })();
+
+    AdSenseH5Controller.ensureScriptAndConfig();
+
+    const I18N = {
+      zh: {
+        langBtn: '🌐 English', guestName: 'Guest', upgradeBtn: '👑 升級 VIP',
+        authBtn: 'Google 登入', editNameBtn: '✏️ 改網名', logoutBtn: '登出',
+        heroTitle: '登入即玩原創休閒小遊戲',
+        heroSubtitle: '使用 Google ID 綁定帳號並自訂專屬網名，絕不公開真實姓名！免費暢玩精選遊戲，開通 VIP 解鎖全站遊戲庫。',
+        heroCta: '✨ 解鎖全站遊戲庫', gamesSection: '🕹️ 全部遊戲大廳',
+        guideSection: '📖 玩法指南與高分攻略',
+        guideSubtitle: '掌握操作節奏、善用水果道具與炸彈規避技巧，快速累積星幣解鎖全部 10 款潮玩角色。',
+        guideCards: [
+          {
+            title: '🕹️ 靈活操控與平台節奏',
+            body: '桌面使用 ← / → 或 A / D 移動，手機點擊左右半屏。開局前 120 分為暖身區，熟悉平台跳躍高度與移動平台節奏。'
+          },
+          {
+            title: '🍓🍍🍑 三大水果道具特效',
+            body: '莓果（🍓）提供額外加分與彈跳；菠蘿（🍍）啟動高速衝刺；蜜桃（🍑）可清除畫面上炸彈並加分。'
+          },
+          {
+            title: '💣 炸彈規避與單局復活',
+            body: '中後期空中會出現炸彈（💣），撞擊會直接爆炸。單局結束時可選擇看獎勵廣告復活一次（1.6 秒安全保護），或解鎖稀有角色降低炸彈機率。'
+          },
+          {
+            title: '⭐ 星幣累積與網名排行榜',
+            body: '每局結算按分數獲得星幣（0.5x）並回傳主站積分。登入 Google ID 設定網名後，主站與遊戲排行榜會自動同步顯示你的網名。'
+          }
+        ],
+        guideProTip: '💡 <strong>進階高分秘訣：</strong>高空移動與易碎平台較多時，優先穩住落點再吃道具；每日簽到可額外領取 +150 積分，幫助更快衝上排行榜前列。',
+        hotLbTitle: '🔥 遊戲熱度排行', hotLbSub: '依全站遊玩次數',
+        playerLbTitle: '🏆 玩家積分排行', playerLbSub: '玩家網名總積分',
+        checkinBtn: '⭐ 每日簽到 +150 積分', badgeFree: '🆓 免費暢玩',
+        badgeVip: '👑 VIP 專屬', playNow: '▶ 立即遊玩', unlockVip: '🔒 開通 VIP 解鎖遊玩',
+        playsUnit: '次遊玩', ptsUnit: '分', newTab: '新視窗開啟 ↗', backLobby: '✕ 返回大廳',
+        syncNotice: (pts) => `已同步 +${pts} 積分至排行榜`,
+        adsPanelTitle: '📢 H5 Games Ads 狀態',
+        adsBadgeLive: 'READY',
+        adsBadgeStandby: 'STANDBY',
+        adsPanelDesc: '已整合 Google AdSense H5 Games Ads Placement API（adBreak 自然空檔插頁與獎勵廣告），填入 Publisher ID 即可啟用。',
+        adsOpenConfigBtn: '⚙️ 設定 AdSense H5 參數',
+        authTitle: '登入 PopToy Arcade',
+        authPrivacy: '🛡️ <strong>隱私保護設計：</strong>我們僅記錄你的 Google ID 作為帳號識別碼，登入後可自訂專屬<strong>網名</strong>，全站不會顯示你的真實姓名。',
+        googleBtnText: '使用 Google 帳號登入',
+        oauthConfigSummary: '⚙️ 站長設定：填入 Google OAuth Client ID（選填）',
+        cancelGuest: '繼續以 Guest 身分瀏覽',
+        nickTitle: '設定你的遊戲網名',
+        nickDesc: '你的 Google ID 已成功綁定！請設定一個在排行榜與大廳公開顯示的網名（不會顯示真實姓名）。',
+        nickIdLabel: '綁定帳號 ID',
+        nicknameLabel: '專屬遊戲網名（Nickname）',
+        nicknamePlaceholder: '例如：MochiMaster / NeonFox',
+        saveNickname: '儲存網名並進入大廳',
+        cancel: '取消',
+        vipTitle: '👑 開通 VIP 全站通行證',
+        vipDesc: '一次付費，將 VIP 權限永久綁定至你的 Google ID，立即解鎖全站小遊戲。', vipUnit: '/ 永久暢玩版',
+        vipList: ['✅ 解鎖全站所有 VIP 專屬小遊戲', '✅ 未來新上架遊戲自動免費解鎖', '✅ 排行榜專屬 VIP 皇冠標識'],
+        payNow: '💳 前往線上付款開通 VIP', vipDivider: '── 開發測試 / 兌換碼快速開通 ──',
+        redeem: '兌換', later: '稍後再說',
+        footerAboutBtn: 'ℹ️ 關於 PopToy Arcade',
+        footerPrivacyBtn: '🛡️ 隱私政策與玩家條款',
+        footerAdsBtn: '📢 H5 廣告設定',
+        footerCopy: '© 2026 PopToy Arcade • Original HTML5 Casual Mini-Games • Privacy-First Gaming',
+        infoCloseBtn: '關閉視窗',
+        aboutTitle: 'ℹ️ 關於 PopToy Arcade',
+        aboutSections: [
+          {
+            title: '1. 原創潮玩休閒遊戲平台',
+            body: 'PopToy Arcade 是一個專注於輕量化、無需下載、開啟瀏覽器即可遊玩的 HTML5 原創休閒小遊戲大廳，支援桌面鍵盤與手機觸控雙端操作。'
+          },
+          {
+            title: '2. 統一帳號與跨遊戲排行榜',
+            body: '透過統一玩家中心，你的自訂網名、遊戲積分與角色解鎖進度會自動同步至各款內嵌遊戲，讓你隨時與其他玩家比拼高分。'
+          },
+          {
+            title: '3. 聯絡與合作',
+            body: '如對遊戲體驗、錯誤回報或商務合作有任何建議，歡迎透過我們的官方 GitHub 專案頁面（cryptocraftman）或 YouTube 頻道（@Terrylog2v）與開發者聯繫。'
+          }
+        ],
+        privacyTitle: '🛡️ 隱私政策與玩家條款',
+        privacySections: [
+          {
+            title: '1. 最小化資料收集與網名保護',
+            body: '玩家無需註冊即可直接以「Guest（遊客）」身分免費體驗精選遊戲。若選擇使用 Google 帳號登入，本平台僅讀取最小必要識別碼（openid / Google ID）以綁定積分與 VIP 資格，絕不在大廳或排行榜公開你的真實姓名或電子郵件。'
+          },
+          {
+            title: '2. 本地儲存（LocalStorage）與遊戲進度',
+            body: '為保存你的自訂網名、星幣錢包、解鎖角色及排行榜紀錄，網站會使用瀏覽器的本地儲存功能（LocalStorage）。你可隨時透過「登出」或清除瀏覽器網站資料來移除本地緩存。'
+          },
+          {
+            title: '3. 廣告服務與第三方聲明（AdSense H5 Games Ads）',
+            body: '為維持免費遊戲內容的持續開發，本站與內嵌遊戲已整合 Google AdSense H5 Games Ads Placement API（adBreak），僅在自然轉場空檔顯示插頁廣告，或於玩家主動點擊時提供獎勵型廣告（如額外星幣或單局復活）。第三方廣告供應商可能依其隱私政策使用 Cookie 或裝置識別技術。'
+          },
+          {
+            title: '4. 公平遊玩規範',
+            body: '排行榜僅採計正常遊玩產生的有效分數；任何異常篡改封包或刷分行為將被系統自動過濾，以維護所有玩家的公平體驗。'
+          }
+        ],
+        adsModalTitle: '📢 Google AdSense H5 Games Ads 設定',
+        adsModalIntro: '填入你的 AdSense 發佈商編號（例如 ca-pub-XXXXXXXXXXXXXXXX）以啟用 H5 Games Ads Placement API；未填寫時會安全略過不影響遊玩。',
+        adsCidLabel: 'AdSense Publisher ID (ca-pub-...)',
+        adsFreqLabel: '廣告頻率提示（data-ad-frequency-hint，例如 30s / 60s）',
+        adsTestCheckbox: '啟用開發測試模式（data-adbreak-test="on"）',
+        adsSaveBtn: '儲存 H5 廣告設定',
+        adsSavedAlert: 'AdSense H5 Games Ads 設定已儲存！',
+        alertLoginFirst: '請先使用 Google 帳號登入並設定你的網名！',
+        alertEmptyNick: '請輸入至少 1 個字元的遊戲網名！',
+        alertComingSoon: (title) => `🎉 你已擁有 VIP 權限！《${title}》即將上線，日後只要將獨立遊戲網址填入 GAMES 陣列即可直接遊玩。`,
+        alertVipSuccess: (nick) => `🎉 恭喜 ${nick}！VIP 全站通行證已綁定至你的 Google ID，現在可以暢玩全部遊戲了！`,
+        alertCheckinDone: '今天已經簽到過囉，明天再來領取積分吧！',
+        alertCheckinSuccess: (pts) => `⭐ 簽到成功！獲得 +150 積分，目前總積分：${pts}`
+      },
+      en: {
+        langBtn: '🌐 繁體中文', guestName: 'Guest', upgradeBtn: '👑 Go VIP',
+        authBtn: 'Sign In with Google', editNameBtn: '✏️ Nickname', logoutBtn: 'Sign Out',
+        heroTitle: 'Play Original Arcade Mini-Games Instantly',
+        heroSubtitle: 'Link your Google ID and pick a custom gaming nickname—your real name is never shown! Play free games or unlock all with VIP.',
+        heroCta: '✨ Unlock All Games', gamesSection: '🕹️ All Games Lobby',
+        guideSection: '📖 How to Play & Strategy Guide',
+        guideSubtitle: 'Master platform rhythm, fruit power-ups, bomb avoidance, and single-run revives to unlock all 10 pop buddies.',
+        guideCards: [
+          {
+            title: '🕹️ Smooth Controls & Rhythm',
+            body: 'Use ← / → or A / D on desktop, or tap left/right on mobile. Scores under 120 act as a warm-up zone before moving and fragile platforms ramp up.'
+          },
+          {
+            title: '🍓🍍🍑 Fruit Power-Ups',
+            body: 'Berry (🍓) awards bonus points & bounce; Pineapple (🍍) triggers high-speed Fruit Boost; Peach (🍑) clears active bombs on screen and grants points.'
+          },
+          {
+            title: '💣 Bomb Hazards & Ad Revive',
+            body: 'Bombs (💣) appear in higher zones and trigger an instant explosion on hit. Use a one-time rewarded ad revive on Game Over (1.6s safety shield) or unlock rare buddies to lower bomb odds.'
+          },
+          {
+            title: '⭐ Stars & Nickname Leaderboard',
+            body: 'Earn 0.5x Stars per run and sync points to the lobby leaderboard. Your custom nickname stays consistent across both the lobby and embedded games.'
+          }
+        ],
+        guideProTip: '💡 <strong>Pro Strategy Tip:</strong> When moving and fragile platforms appear together, prioritize a clean landing first, then grab fruits—and claim Daily Check-In (+150 pts) to climb faster.',
+        hotLbTitle: '🔥 Hot Games Ranking', hotLbSub: 'By total plays',
+        playerLbTitle: '🏆 Top Players Leaderboard', playerLbSub: 'Player Nickname Score',
+        checkinBtn: '⭐ Daily Check-In +150 Pts', badgeFree: '🆓 FREE TO PLAY',
+        badgeVip: '👑 VIP ONLY', playNow: '▶ PLAY NOW', unlockVip: '🔒 UNLOCK WITH VIP',
+        playsUnit: 'plays', ptsUnit: 'pts', newTab: 'Open in New Tab ↗', backLobby: '✕ Back to Lobby',
+        syncNotice: (pts) => `Synced +${pts} pts to Leaderboard`,
+        adsPanelTitle: '📢 H5 Games Ads Status',
+        adsBadgeLive: 'READY',
+        adsBadgeStandby: 'STANDBY',
+        adsPanelDesc: 'Integrated with Google AdSense H5 Games Ads Placement API (adBreak transitions & rewarded ads). Add your Publisher ID to activate.',
+        adsOpenConfigBtn: '⚙️ Configure AdSense H5',
+        authTitle: 'Sign In to PopToy Arcade',
+        authPrivacy: '🛡️ <strong>Privacy-First Login:</strong> Only your Google ID is recorded as your account key. You choose a custom <strong>Nickname</strong> to display—your real name is never shown.',
+        googleBtnText: 'Continue with Google',
+        oauthConfigSummary: '⚙️ Admin: Set Google OAuth Client ID (Optional)',
+        cancelGuest: 'Continue as Guest',
+        nickTitle: 'Choose Your Gaming Nickname',
+        nickDesc: 'Your Google ID is linked! Set the display nickname shown in the lobby and leaderboard (real name stays private).',
+        nickIdLabel: 'Linked Account ID',
+        nicknameLabel: 'Gaming Nickname',
+        nicknamePlaceholder: 'e.g. MochiMaster / NeonFox',
+        saveNickname: 'Save Nickname & Enter Lobby',
+        cancel: 'Cancel',
+        vipTitle: '👑 Unlock VIP All-Access Pass',
+        vipDesc: 'One-time unlock bound permanently to your Google ID for all current and future mini-games.', vipUnit: '/ Lifetime Access',
+        vipList: ['✅ Unlock all VIP-exclusive mini-games', '✅ Free access to all future game releases', '✅ Exclusive VIP Crown badge on Leaderboard'],
+        payNow: '💳 Proceed to Online Payment', vipDivider: '── Test / Promo Code Activation ──',
+        redeem: 'Redeem', later: 'Maybe Later',
+        footerAboutBtn: 'ℹ️ About PopToy Arcade',
+        footerPrivacyBtn: '🛡️ Privacy Policy & Terms',
+        footerAdsBtn: '📢 H5 Ads Config',
+        footerCopy: '© 2026 PopToy Arcade • Original HTML5 Casual Mini-Games • Privacy-First Gaming',
+        infoCloseBtn: 'Close',
+        aboutTitle: 'ℹ️ About PopToy Arcade',
+        aboutSections: [
+          {
+            title: '1. Original HTML5 Casual Mini-Games',
+            body: 'PopToy Arcade is an instant-play browser gaming portal featuring original pop-toy themed arcade mini-games. No downloads required—play seamlessly across desktop keyboards and mobile touchscreens.'
+          },
+          {
+            title: '2. Unified Nickname & Cross-Game Leaderboards',
+            body: 'Your chosen gaming nickname, arcade points, and unlocked characters synchronize automatically across embedded mini-games so you can compete fairly on shared leaderboards.'
+          },
+          {
+            title: '3. Contact & Feedback',
+            body: 'For bug reports, gameplay feedback, or collaboration inquiries, reach out via our official developer GitHub profile (cryptocraftman) or YouTube channel (@Terrylog2v).'
+          }
+        ],
+        privacyTitle: '🛡️ Privacy Policy & Terms',
+        privacySections: [
+          {
+            title: '1. Data Minimization & Nickname Privacy',
+            body: 'You can play featured free games immediately as a "Guest" without signing in. If you sign in with Google, we only request the minimal openid identifier (Google ID) to link your progress and VIP access—your real name and email are never displayed publicly.'
+          },
+          {
+            title: '2. Browser LocalStorage',
+            body: 'We use browser LocalStorage to save your gaming nickname, star wallet balance, unlocked characters, and local high scores. You can sign out or clear your browser site data at any time to remove stored local data.'
+          },
+          {
+            title: '3. Advertising & Third-Party Services (AdSense H5 Games Ads)',
+            body: 'To keep mini-games free to play, this portal and embedded games integrate the Google AdSense H5 Games Ads Placement API (adBreak) during natural transition breaks, plus opt-in rewarded ads (such as bonus stars or single-run revives). Third-party ad providers may use cookies or device identifiers per their privacy policies.'
+          },
+          {
+            title: '4. Fair Play Policy',
+            body: 'Only legitimate gameplay scores within valid bounds are accepted into the portal leaderboard. Automated score tampering or abnormal payloads are automatically rejected.'
+          }
+        ],
+        adsModalTitle: '📢 Google AdSense H5 Games Ads Config',
+        adsModalIntro: 'Enter your AdSense Publisher ID (e.g. ca-pub-XXXXXXXXXXXXXXXX) to enable the H5 Games Ads Placement API. When blank, ad breaks safely pass through without blocking gameplay.',
+        adsCidLabel: 'AdSense Publisher ID (ca-pub-...)',
+        adsFreqLabel: 'Frequency Hint (data-ad-frequency-hint, e.g. 30s / 60s)',
+        adsTestCheckbox: 'Enable Test Mode (data-adbreak-test="on")',
+        adsSaveBtn: 'Save H5 Ads Settings',
+        adsSavedAlert: 'AdSense H5 Games Ads settings saved!',
+        alertLoginFirst: 'Please sign in with Google and set your nickname first!',
+        alertEmptyNick: 'Please enter a valid gaming nickname!',
+        alertComingSoon: (title) => `🎉 VIP Unlocked! "${title}" is coming soon—paste its independent game URL into GAMES to launch it.`,
+        alertVipSuccess: (nick) => `🎉 Congrats ${nick}! VIP All-Access is now linked to your Google ID!`,
+        alertCheckinDone: 'You have already claimed today’s check-in points. Come back tomorrow!',
+        alertCheckinSuccess: (pts) => `⭐ Checked in! +150 Pts added. Total score: ${pts}`
+      }
+    };
+
+    let currentLang = localStorage.getItem('portal_lang') || 'zh';
+    let activeInfoTab = null;
+
+    const GAMES = [
+      {
+        id: 'skyward-dash',
+        title: { zh: 'Skyward Dash 天際衝刺', en: 'Skyward Dash' },
+        emoji: '🦊',
+        bg: 'linear-gradient(135deg, #0e7490, #38bdf8)',
+        desc: {
+          zh: '操控 10 款潮玩角色向深空跳躍攀升！收集水果加速、閃避炸彈並累積星幣解鎖稀有角色。',
+          en: 'Bounce upward with 10 pop-toy buddies! Grab fruits for speed boosts, dodge bombs, and collect stars.'
+        },
+        url: 'https://skyward-dash.vercel.app/',
+        isVip: false,
+        pointsMultiplier: 1.0,
+        defaultPlays: 1280
+      },
+      {
+        id: 'neon-galaxy',
+        title: { zh: 'Neon Galaxy 星際彈幕', en: 'Neon Galaxy Shooter' },
+        emoji: '🚀',
+        bg: 'linear-gradient(135deg, #312e81, #7c3aed)',
+        desc: {
+          zh: '獨立倉庫擴充遊戲：霓虹星際彈幕射擊，升級雙重雷射武器挑戰深空 Boss。',
+          en: 'Standalone repo game: neon space arcade shooter with dual-laser upgrades and cosmic bosses.'
+        },
+        url: '',
+        isVip: true,
+        pointsMultiplier: 1.2,
+        defaultPlays: 840
+      },
+      {
+        id: 'boba-match',
+        title: { zh: 'Boba Pop 珍珠消消樂', en: 'Boba Pop Puzzle' },
+        emoji: '🧋',
+        bg: 'linear-gradient(135deg, #be185d, #f472b6)',
+        desc: {
+          zh: '獨立倉庫擴充遊戲：珍珠奶茶主題連鎖消除益智遊戲，挑戰高分連擊。',
+          en: 'Standalone repo game: bubble tea chain-combo puzzle game built for high-score streaks.'
+        },
+        url: '',
+        isVip: true,
+        pointsMultiplier: 1.0,
+        defaultPlays: 695
+      },
+      {
+        id: 'cyber-drift',
+        title: { zh: 'Pixel Drift 極速甩尾', en: 'Pixel Drift Turbo' },
+        emoji: '🏎️',
+        bg: 'linear-gradient(135deg, #b45309, #f59e0b)',
+        desc: {
+          zh: '獨立倉庫擴充遊戲：復古像素風格極速甩尾賽車，收集氮氣衝刺終點線。',
+          en: 'Standalone repo game: retro pixel drift racing—collect nitro boosts and beat the track timer.'
+        },
+        url: '',
+        isVip: true,
+        pointsMultiplier: 1.2,
+        defaultPlays: 530
+      }
+    ];
+
+    let activeGameId = null;
+
+    let currentUser = JSON.parse(localStorage.getItem('portal_user_v3') || 'null');
+    let accountDirectory = JSON.parse(localStorage.getItem('portal_accounts_v3') || '{}');
+
+    let gamePlayCounts = JSON.parse(localStorage.getItem('portal_game_plays') || 'null') || {
+      'skyward-dash': 1280, 'neon-galaxy': 840, 'boba-match': 695, 'cyber-drift': 530
+    };
+
+    let playerLeaderboard = JSON.parse(localStorage.getItem('portal_player_lb_v3') || 'null') || [
+      { googleId: 'seed_1', nickname: 'MochiStar', points: 4850, isVip: true },
+      { googleId: 'seed_2', nickname: 'SkyWalkerHK', points: 3620, isVip: true },
+      { googleId: 'seed_3', nickname: 'BobaQueen', points: 2940, isVip: false },
+      { googleId: 'seed_4', nickname: 'PixelRunner', points: 2150, isVip: true },
+      { googleId: 'seed_5', nickname: 'CloudHopper', points: 1480, isVip: false }
+    ];
+
+    function getSyncedPlayerPayload() {
+      if (!currentUser) {
+        return {
+          isLoggedIn: false,
+          googleId: null,
+          nickname: 'Guest',
+          isVip: false
+        };
+      }
+      return {
+        isLoggedIn: true,
+        googleId: currentUser.googleId,
+        nickname: (currentUser.nickname && String(currentUser.nickname).trim()) || 'Guest',
+        isVip: Boolean(currentUser.isVip)
+      };
+    }
+
+    function syncPlayerToGameIframe() {
+      const iframeEl = document.getElementById('game-iframe');
+      if (!iframeEl || !iframeEl.contentWindow || !activeGameId) return;
+      iframeEl.contentWindow.postMessage(
+        {
+          protocol: 'POPTOY_ARCADE_V1',
+          type: 'ARCADE_PLAYER_SYNC',
+          gameId: activeGameId,
+          player: getSyncedPlayerPayload(),
+          timestamp: Date.now()
+        },
+        '*'
+      );
+    }
+
+    function toggleLanguage() {
+      currentLang = currentLang === 'zh' ? 'en' : 'zh';
+      localStorage.setItem('portal_lang', currentLang);
+      renderAll();
+      if (activeInfoTab && !document.getElementById('info-modal').classList.contains('hidden')) {
+        renderInfoModalContent(activeInfoTab);
+      }
+    }
+
+    function saveState() {
+      if (currentUser) {
+        localStorage.setItem('portal_user_v3', JSON.stringify(currentUser));
+        accountDirectory[currentUser.googleId] = { ...currentUser };
+      } else {
+        localStorage.removeItem('portal_user_v3');
+      }
+      localStorage.setItem('portal_accounts_v3', JSON.stringify(accountDirectory));
+      localStorage.setItem('portal_game_plays', JSON.stringify(gamePlayCounts));
+      localStorage.setItem('portal_player_lb_v3', JSON.stringify(playerLeaderboard));
+    }
+
+    function syncUserToLeaderboard() {
+      if (!currentUser) return;
+      const idx = playerLeaderboard.findIndex(p => p.googleId === currentUser.googleId);
+      if (idx >= 0) {
+        playerLeaderboard[idx].nickname = currentUser.nickname;
+        playerLeaderboard[idx].points = Math.max(playerLeaderboard[idx].points, currentUser.points);
+        playerLeaderboard[idx].isVip = currentUser.isVip;
+        currentUser.points = playerLeaderboard[idx].points;
+      } else {
+        playerLeaderboard.push({
+          googleId: currentUser.googleId,
+          nickname: currentUser.nickname,
+          points: currentUser.points,
+          isVip: currentUser.isVip
+        });
+      }
+      playerLeaderboard.sort((a, b) => b.points - a.points);
+      playerLeaderboard = playerLeaderboard.slice(0, 10);
+      saveState();
+    }
+
+    function awardPlayerPoints(pts) {
+      const cleanPts = Math.max(0, Math.floor(Number(pts) || 0));
+      if (cleanPts <= 0) return;
+      if (currentUser) {
+        currentUser.points += cleanPts;
+        syncUserToLeaderboard();
+        renderAll();
+      } else {
+        const pending = parseInt(localStorage.getItem('portal_pending_points') || '0', 10);
+        localStorage.setItem('portal_pending_points', String(pending + cleanPts));
+      }
+      const toast = document.getElementById('playing-sync-toast');
+      if (toast) toast.textContent = I18N[currentLang].syncNotice(cleanPts);
+    }
+
+    function renderGuideSection() {
+      const t = I18N[currentLang];
+      document.getElementById('guide-section-title').textContent = t.guideSection;
+      document.getElementById('guide-subtitle').textContent = t.guideSubtitle;
+      document.getElementById('guide-cards-grid').innerHTML = t.guideCards.map(card => `
+        <div class="guide-card">
+          <h4>${card.title}</h4>
+          <p>${card.body}</p>
+        </div>
+      `).join('');
+      document.getElementById('guide-pro-tip').innerHTML = t.guideProTip;
+    }
+
+    function renderAdsStatusWidget() {
+      const t = I18N[currentLang];
+      const active = AdSenseH5Controller.isConfigured();
+      const badge = document.getElementById('ads-status-badge');
+      badge.textContent = active ? t.adsBadgeLive : t.adsBadgeStandby;
+      badge.className = active ? 'ad-status-pill' : 'ad-status-pill sandbox';
+      document.getElementById('ads-panel-title').textContent = t.adsPanelTitle;
+      document.getElementById('ads-panel-desc').textContent = t.adsPanelDesc;
+      document.getElementById('btn-open-ads-config').textContent = t.adsOpenConfigBtn;
+    }
+
+    function renderAll() {
+      const t = I18N[currentLang];
+      document.documentElement.lang = currentLang === 'zh' ? 'zh-Hant' : 'en';
+      document.getElementById('lang-toggle-btn').textContent = t.langBtn;
+      document.getElementById('nav-upgrade-btn').textContent = t.upgradeBtn;
+      document.getElementById('nav-auth-btn').textContent = t.authBtn;
+      document.getElementById('nav-edit-name-btn').textContent = t.editNameBtn;
+      document.getElementById('nav-logout-btn').textContent = t.logoutBtn;
+      document.getElementById('hero-title').textContent = t.heroTitle;
+      document.getElementById('hero-subtitle').textContent = t.heroSubtitle;
+      document.getElementById('hero-cta-btn').textContent = t.heroCta;
+      document.getElementById('games-section-title').textContent = t.gamesSection;
+      document.getElementById('hot-lb-title').textContent = t.hotLbTitle;
+      document.getElementById('hot-lb-sub').textContent = t.hotLbSub;
+      document.getElementById('player-lb-title').textContent = t.playerLbTitle;
+      document.getElementById('player-lb-sub').textContent = t.playerLbSub;
+      document.getElementById('btn-claim-checkin').textContent = t.checkinBtn;
+      document.getElementById('btn-new-tab').textContent = t.newTab;
+      document.getElementById('btn-back-lobby').textContent = t.backLobby;
+      document.getElementById('auth-modal-title').textContent = t.authTitle;
+      document.getElementById('auth-privacy-note').innerHTML = t.authPrivacy;
+      document.getElementById('btn-google-text').textContent = t.googleBtnText;
+      document.getElementById('oauth-config-summary').textContent = t.oauthConfigSummary;
+      document.getElementById('btn-auth-cancel').textContent = t.cancelGuest;
+      document.getElementById('nick-modal-title').textContent = t.nickTitle;
+      document.getElementById('nick-modal-desc').textContent = t.nickDesc;
+      document.getElementById('nick-id-label').textContent = t.nickIdLabel;
+      document.getElementById('label-nickname').textContent = t.nicknameLabel;
+      document.getElementById('nickname-input').placeholder = t.nicknamePlaceholder;
+      document.getElementById('btn-save-nickname').textContent = t.saveNickname;
+      document.getElementById('btn-nick-cancel').textContent = t.cancel;
+      document.getElementById('vip-modal-title').textContent = t.vipTitle;
+      document.getElementById('vip-modal-desc').textContent = t.vipDesc;
+      document.getElementById('vip-plan-unit').textContent = t.vipUnit;
+      document.getElementById('vip-plan-list').innerHTML = t.vipList.map(li => `<li>${li}</li>`).join('');
+      document.getElementById('btn-pay-now').textContent = t.payNow;
+      document.getElementById('vip-code-divider').textContent = t.vipDivider;
+      document.getElementById('btn-redeem-code').textContent = t.redeem;
+      document.getElementById('btn-vip-later').textContent = t.later;
+      document.getElementById('footer-about-btn').textContent = t.footerAboutBtn;
+      document.getElementById('footer-privacy-btn').textContent = t.footerPrivacyBtn;
+      document.getElementById('footer-ads-btn').textContent = t.footerAdsBtn;
+      document.getElementById('footer-copy').textContent = t.footerCopy;
+      document.getElementById('btn-info-close').textContent = t.infoCloseBtn;
+
+      const badgeBox = document.getElementById('user-badge-box');
+      const nameEl = document.getElementById('user-name-display');
+      const tierEl = document.getElementById('user-tier-badge');
+      const authBtn = document.getElementById('nav-auth-btn');
+      const editNameBtn = document.getElementById('nav-edit-name-btn');
+      const logoutBtn = document.getElementById('nav-logout-btn');
+      const upgradeBtn = document.getElementById('nav-upgrade-btn');
+
+      if (currentUser) {
+        nameEl.textContent = `${currentUser.nickname} (${currentUser.points} ${t.ptsUnit})`;
+        badgeBox.classList.add('clickable');
+        authBtn.classList.add('hidden');
+        editNameBtn.classList.remove('hidden');
+        logoutBtn.classList.remove('hidden');
+        if (currentUser.isVip) {
+          tierEl.textContent = 'VIP';
+          tierEl.className = 'vip-tag';
+          upgradeBtn.classList.add('hidden');
+        } else {
+          tierEl.textContent = 'PLAYER';
+          tierEl.className = 'free-tag';
+          upgradeBtn.classList.remove('hidden');
+        }
+      } else {
+        nameEl.textContent = t.guestName;
+        tierEl.textContent = 'GUEST';
+        tierEl.className = 'free-tag';
+        badgeBox.classList.remove('clickable');
+        authBtn.classList.remove('hidden');
+        editNameBtn.classList.add('hidden');
+        logoutBtn.classList.add('hidden');
+        upgradeBtn.classList.remove('hidden');
+      }
+
+      document.getElementById('game-grid').innerHTML = GAMES.map(game => {
+        const canPlay = !game.isVip || (currentUser && currentUser.isVip);
+        const plays = gamePlayCounts[game.id] || game.defaultPlays;
+        return `
+          <div class="game-card">
+            <div class="game-cover" style="background: ${game.bg};">
+              <span>${game.emoji}</span>
+              <span class="badge-corner ${game.isVip ? 'badge-vip' : 'badge-free'}">
+                ${game.isVip ? t.badgeVip : t.badgeFree}
+              </span>
+            </div>
+            <div class="game-body">
+              <div>
+                <div class="game-title">${game.title[currentLang]}</div>
+                <div class="game-meta">🔥 ${plays.toLocaleString()} ${t.playsUnit}</div>
+                <div class="game-desc">${game.desc[currentLang]}</div>
+              </div>
+              <button class="${canPlay ? 'btn-play' : 'btn-locked'}" onclick="handleGameClick('${game.id}')">
+                ${canPlay ? t.playNow : t.unlockVip}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      renderGuideSection();
+      renderLeaderboards();
+      renderAdsStatusWidget();
+    }
+
+    function renderLeaderboards() {
+      const t = I18N[currentLang];
+      const sortedGames = [...GAMES].map(g => ({
+        ...g, plays: gamePlayCounts[g.id] || g.defaultPlays
+      })).sort((a, b) => b.plays - a.plays);
+      const maxPlays = sortedGames[0] ? sortedGames[0].plays : 1;
+
+      document.getElementById('hot-games-list').innerHTML = sortedGames.map((g, idx) => {
+        const pct = Math.max(12, Math.round((g.plays / maxPlays) * 100));
+        return `
+          <div class="lb-item">
+            <div class="lb-left">
+              <span class="rank-num rank-${idx + 1}">${idx + 1}</span>
+              <div style="flex:1; min-width:0;">
+                <div class="lb-name">${g.emoji} ${g.title[currentLang]}</div>
+                <div class="heat-bar-bg"><div class="heat-bar-fill" style="width:${pct}%"></div></div>
+              </div>
+            </div>
+            <span class="lb-val">${g.plays.toLocaleString()}</span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('top-players-list').innerHTML = playerLeaderboard.slice(0, 7).map((p, idx) => `
+        <div class="lb-item">
+          <div class="lb-left">
+            <span class="rank-num rank-${idx + 1}">${idx + 1}</span>
+            <span class="lb-name">${p.nickname} ${p.isVip ? '👑' : ''}</span>
+          </div>
+          <span class="lb-val">${p.points.toLocaleString()} ${t.ptsUnit}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderInfoModalContent(tab) {
+      const t = I18N[currentLang];
+      if (tab === 'ads') {
+        const cfg = AdSenseH5Controller.getConfig();
+        document.getElementById('info-modal-title').textContent = t.adsModalTitle;
+        document.getElementById('info-modal-body').innerHTML = `
+          <div class="info-section">
+            <p>${t.adsModalIntro}</p>
+          </div>
+          <div class="form-group">
+            <label for="ads-cid-input">${t.adsCidLabel}</label>
+            <input type="text" id="ads-cid-input" value="${cfg.clientId}" placeholder="ca-pub-1234567890123456" />
+          </div>
+          <div class="form-group">
+            <label for="ads-freq-input">${t.adsFreqLabel}</label>
+            <input type="text" id="ads-freq-input" value="${cfg.frequencyHint}" placeholder="30s" />
+          </div>
+          <div class="form-group" style="display:flex; align-items:center; gap:8px;">
+            <input type="checkbox" id="ads-test-checkbox" ${cfg.testMode ? 'checked' : ''} style="width:auto;" />
+            <label for="ads-test-checkbox" style="margin:0; color:#e2e8f0;">${t.adsTestCheckbox}</label>
+          </div>
+          <button class="btn-primary" style="width:100%; padding:10px;" onclick="saveAdSenseConfig()">${t.adsSaveBtn}</button>
+        `;
+        return;
+      }
+
+      const isAbout = tab === 'about';
+      document.getElementById('info-modal-title').textContent = isAbout ? t.aboutTitle : t.privacyTitle;
+      const sections = isAbout ? t.aboutSections : t.privacySections;
+      document.getElementById('info-modal-body').innerHTML = sections.map(sec => `
+        <div class="info-section">
+          <h4>${sec.title}</h4>
+          <p>${sec.body}</p>
+        </div>
+      `).join('');
+    }
+
+    function saveAdSenseConfig() {
+      const cid = document.getElementById('ads-cid-input')?.value || '';
+      const freq = document.getElementById('ads-freq-input')?.value || '30s';
+      const testMode = Boolean(document.getElementById('ads-test-checkbox')?.checked);
+      AdSenseH5Controller.updateSettings(cid, freq, testMode);
+      renderAdsStatusWidget();
+      alert(I18N[currentLang].adsSavedAlert);
+    }
+
+    function openInfoModal(tab) {
+      closeModals();
+      activeInfoTab = tab;
+      renderInfoModalContent(tab);
+      document.getElementById('info-modal').classList.remove('hidden');
+    }
+
+    function handleBadgeClick() {
+      if (currentUser) openNicknameModal();
+      else openAuthModal();
+    }
+
+    function launchGamePlayer(game) {
+      activeGameId = game.id;
+      document.getElementById('playing-sync-toast').textContent = '';
+      document.getElementById('playing-game-title').textContent = game.title[currentLang];
+      document.getElementById('open-external-link').href = game.url;
+
+      const iframeEl = document.getElementById('game-iframe');
+      iframeEl.onload = () => {
+        syncPlayerToGameIframe();
+      };
+      iframeEl.src = game.url;
+      document.getElementById('player-modal').classList.remove('hidden');
+    }
+
+    function handleGameClick(gameId) {
+      const t = I18N[currentLang];
+      const game = GAMES.find(g => g.id === gameId);
+      if (!game) return;
+
+      if (game.isVip) {
+        if (!currentUser) {
+          alert(t.alertLoginFirst);
+          openAuthModal();
+          return;
+        }
+        if (!currentUser.isVip) {
+          openVipModal();
+          return;
+        }
+      }
+
+      gamePlayCounts[game.id] = (gamePlayCounts[game.id] || game.defaultPlays) + 1;
+      saveState();
+      renderAll();
+
+      if (!game.url) {
+        alert(t.alertComingSoon(game.title[currentLang]));
+        return;
+      }
+
+      AdSenseH5Controller.triggerBreak('start_game_transition', () => {
+        launchGamePlayer(game);
+      });
+    }
+
+    function closeGamePlayer() {
+      activeGameId = null;
+      const iframeEl = document.getElementById('game-iframe');
+      iframeEl.onload = null;
+      iframeEl.src = '';
+      document.getElementById('player-modal').classList.add('hidden');
+      AdSenseH5Controller.triggerBreak('exit_game_to_lobby');
+    }
+
+    function claimDailyPoints() {
+      const t = I18N[currentLang];
+      if (!currentUser) {
+        alert(t.alertLoginFirst);
+        openAuthModal();
+        return;
+      }
+      const today = new Date().toISOString().slice(0, 10);
+      if (localStorage.getItem(`portal_checkin_${currentUser.googleId}`) === today) {
+        alert(t.alertCheckinDone);
+        return;
+      }
+      localStorage.setItem(`portal_checkin_${currentUser.googleId}`, today);
+      currentUser.points += 150;
+      syncUserToLeaderboard();
+      renderAll();
+      alert(t.alertCheckinSuccess(currentUser.points));
+    }
+
+    function openAuthModal() {
+      closeModals();
+      document.getElementById('google-cid-input').value = localStorage.getItem('portal_google_cid') || '';
+      document.getElementById('auth-modal').classList.remove('hidden');
+    }
+
+    function openNicknameModal() {
+      if (!currentUser) return;
+      closeModals();
+      document.getElementById('bound-google-id-display').textContent = maskGoogleId(currentUser.googleId);
+      document.getElementById('nickname-input').value = currentUser.nickname;
+      document.getElementById('nickname-modal').classList.remove('hidden');
+    }
+
+    function openVipModal() {
+      if (!currentUser) {
+        alert(I18N[currentLang].alertLoginFirst);
+        openAuthModal();
+        return;
+      }
+      closeModals();
+      document.getElementById('vip-modal').classList.remove('hidden');
+    }
+
+    function closeModals() {
+      activeInfoTab = null;
+      document.getElementById('auth-modal').classList.add('hidden');
+      document.getElementById('nickname-modal').classList.add('hidden');
+      document.getElementById('vip-modal').classList.add('hidden');
+      document.getElementById('info-modal').classList.add('hidden');
+    }
+
+    function maskGoogleId(gid) {
+      if (!gid || gid.length <= 8) return gid;
+      return `${gid.slice(0, 5)}...${gid.slice(-4)}`;
+    }
+
+    function saveGoogleClientId() {
+      localStorage.setItem('portal_google_cid', document.getElementById('google-cid-input').value.trim());
+      alert(currentLang === 'zh' ? 'Google Client ID 已儲存！' : 'Google Client ID saved!');
+    }
+
+    function handleGoogleSignIn() {
+      const cid = localStorage.getItem('portal_google_cid') || '';
+      if (cid && window.google && window.google.accounts && window.google.accounts.oauth2) {
+        const tokenClient = window.google.accounts.oauth2.initTokenClient({
+          client_id: cid,
+          scope: 'openid',
+          callback: (resp) => {
+            if (resp && resp.access_token) {
+              fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                headers: { Authorization: `Bearer ${resp.access_token}` }
+              })
+              .then(r => r.json())
+              .then(info => {
+                const googleSubId = info.sub ? `GID_${info.sub}` : getOrCreateLocalGoogleId();
+                completeGoogleIdLogin(googleSubId);
+              })
+              .catch(() => completeGoogleIdLogin(getOrCreateLocalGoogleId()));
+            }
+          }
+        });
+        tokenClient.requestAccessToken();
+      } else {
+        completeGoogleIdLogin(getOrCreateLocalGoogleId());
+      }
+    }
+
+    function getOrCreateLocalGoogleId() {
+      let cachedGid = localStorage.getItem('portal_device_gid');
+      if (!cachedGid) {
+        cachedGid = 'GID_' + Math.random().toString(36).substring(2, 10).toUpperCase();
+        localStorage.setItem('portal_device_gid', cachedGid);
+      }
+      return cachedGid;
+    }
+
+    function completeGoogleIdLogin(googleId) {
+      const pendingPts = parseInt(localStorage.getItem('portal_pending_points') || '0', 10);
+      localStorage.removeItem('portal_pending_points');
+
+      const existing = accountDirectory[googleId];
+      if (existing) {
+        currentUser = {
+          googleId,
+          nickname: existing.nickname,
+          isVip: Boolean(existing.isVip),
+          points: (existing.points || 100) + pendingPts
+        };
+        syncUserToLeaderboard();
+        renderAll();
+        syncPlayerToGameIframe();
+        closeModals();
+      } else {
+        const defaultNick = 'ToyPlayer_' + Math.floor(100 + Math.random() * 900);
+        currentUser = {
+          googleId,
+          nickname: defaultNick,
+          isVip: false,
+          points: 100 + pendingPts
+        };
+        syncUserToLeaderboard();
+        renderAll();
+        syncPlayerToGameIframe();
+        openNicknameModal();
+      }
+    }
+
+    function saveNickname() {
+      if (!currentUser) return;
+      const newNick = document.getElementById('nickname-input').value.trim();
+      if (!newNick) {
+        alert(I18N[currentLang].alertEmptyNick);
+        return;
+      }
+      currentUser.nickname = newNick;
+      syncUserToLeaderboard();
+      renderAll();
+      syncPlayerToGameIframe();
+      closeModals();
+    }
+
+    function logoutUser() {
+      currentUser = null;
+      saveState();
+      renderAll();
+      syncPlayerToGameIframe();
+    }
+
+    function activateVipForCurrentUser() {
+      if (!currentUser) return;
+      currentUser.isVip = true;
+      currentUser.points += 500;
+      syncUserToLeaderboard();
+      renderAll();
+      syncPlayerToGameIframe();
+      closeModals();
+      alert(I18N[currentLang].alertVipSuccess(currentUser.nickname));
+    }
+
+    function redeemVipCode() {
+      const code = document.getElementById('vip-code-input').value.trim().toUpperCase();
+      if (code === 'VIP2026') activateVipForCurrentUser();
+      else alert(currentLang === 'zh' ? '兌換碼無效，測試請輸入：VIP2026' : 'Invalid code. Try: VIP2026');
+    }
+
+    function handleRealPayment() {
+      const msg = currentLang === 'zh'
+        ? '目前尚未綁定 Stripe 正式收款連結。\n是否要模擬「付款成功」立即開通當前 Google ID 的 VIP 權限？'
+        : 'Stripe payment link is not connected yet.\nSimulate a successful payment to unlock VIP for this Google ID now?';
+      if (confirm(msg)) activateVipForCurrentUser();
+    }
+
+    window.addEventListener('message', (event) => {
+      const iframeWin = document.getElementById('game-iframe')?.contentWindow;
+      if (iframeWin && event.source !== iframeWin) return;
+
+      const data = event.data;
+      if (!data || data.protocol !== 'POPTOY_ARCADE_V1') return;
+
+      if (data.type === 'ARCADE_READY') {
+        syncPlayerToGameIframe();
+        return;
+      }
+
+      if (data.type === 'ARCADE_REQUEST_CLOSE') {
+        closeGamePlayer();
+        return;
+      }
+
+      if (data.type === 'ARCADE_GAME_OVER') {
+        const game = GAMES.find(g => g.id === (data.gameId || activeGameId));
+        if (!game) return;
+        const rawScore = Number(data.score);
+        if (!Number.isFinite(rawScore) || rawScore <= 0 || rawScore > MAX_SINGLE_RUN_SCORE) return;
+        const awarded = Math.floor(rawScore * (game.pointsMultiplier || 1.0));
+        awardPlayerPoints(awarded);
+      }
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
