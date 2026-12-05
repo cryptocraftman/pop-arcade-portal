@@ -434,9 +434,7 @@
 
     let activeGameId = null;
 
-    // 帳號結構：{ googleId: 'gid_xxx', nickname: 'MochiMaster', isVip: false, points: 100 }
     let currentUser = JSON.parse(localStorage.getItem('portal_user_v3') || 'null');
-    // 依 googleId 儲存帳號資料表，確保重新登入同一 Google ID 時能找回網名、積分與 VIP
     let accountDirectory = JSON.parse(localStorage.getItem('portal_accounts_v3') || '{}');
 
     let gamePlayCounts = JSON.parse(localStorage.getItem('portal_game_plays') || 'null') || {
@@ -450,6 +448,38 @@
       { googleId: 'seed_4', nickname: 'PixelRunner', points: 2150, isVip: true },
       { googleId: 'seed_5', nickname: 'CloudHopper', points: 1480, isVip: false }
     ];
+
+    function getSyncedPlayerPayload() {
+      if (!currentUser) {
+        return {
+          isLoggedIn: false,
+          googleId: null,
+          nickname: 'Guest',
+          isVip: false
+        };
+      }
+      return {
+        isLoggedIn: true,
+        googleId: currentUser.googleId,
+        nickname: (currentUser.nickname && String(currentUser.nickname).trim()) || 'Guest',
+        isVip: Boolean(currentUser.isVip)
+      };
+    }
+
+    function syncPlayerToGameIframe() {
+      const iframeEl = document.getElementById('game-iframe');
+      if (!iframeEl || !iframeEl.contentWindow || !activeGameId) return;
+      iframeEl.contentWindow.postMessage(
+        {
+          protocol: 'POPTOY_ARCADE_V1',
+          type: 'ARCADE_PLAYER_SYNC',
+          gameId: activeGameId,
+          player: getSyncedPlayerPayload(),
+          timestamp: Date.now()
+        },
+        '*'
+      );
+    }
 
     function toggleLanguage() {
       currentLang = currentLang === 'zh' ? 'en' : 'zh';
@@ -554,7 +584,6 @@
       const upgradeBtn = document.getElementById('nav-upgrade-btn');
 
       if (currentUser) {
-        // 已登入：僅顯示網名，絕不顯示真實姓名
         nameEl.textContent = `${currentUser.nickname} (${currentUser.points} ${t.ptsUnit})`;
         badgeBox.classList.add('clickable');
         authBtn.classList.add('hidden');
@@ -570,7 +599,6 @@
           upgradeBtn.classList.remove('hidden');
         }
       } else {
-        // 未登入：統一顯示 Guest
         nameEl.textContent = t.guestName;
         tierEl.textContent = 'GUEST';
         tierEl.className = 'free-tag';
@@ -632,7 +660,6 @@
         `;
       }).join('');
 
-      // 排行榜只顯示玩家網名 (nickname)
       document.getElementById('top-players-list').innerHTML = playerLeaderboard.slice(0, 7).map((p, idx) => `
         <div class="lb-item">
           <div class="lb-left">
@@ -679,14 +706,21 @@
       document.getElementById('playing-sync-toast').textContent = '';
       document.getElementById('playing-game-title').textContent = game.title[currentLang];
       document.getElementById('open-external-link').href = game.url;
-      document.getElementById('game-iframe').src = game.url;
+
+      const iframeEl = document.getElementById('game-iframe');
+      iframeEl.onload = () => {
+        syncPlayerToGameIframe();
+      };
+      iframeEl.src = game.url;
       document.getElementById('player-modal').classList.remove('hidden');
     }
 
     function closeGamePlayer() {
       activeGameId = null;
+      const iframeEl = document.getElementById('game-iframe');
+      iframeEl.onload = null;
+      iframeEl.src = '';
       document.getElementById('player-modal').classList.add('hidden');
-      document.getElementById('game-iframe').src = '';
     }
 
     function claimDailyPoints() {
@@ -748,7 +782,6 @@
       alert(currentLang === 'zh' ? 'Google Client ID 已儲存！' : 'Google Client ID saved!');
     }
 
-    // 登入 Google 並僅讀取 Google ID (sub)，不使用真實姓名
     function handleGoogleSignIn() {
       const cid = localStorage.getItem('portal_google_cid') || '';
       if (cid && window.google && window.google.accounts && window.google.accounts.oauth2) {
@@ -771,7 +804,6 @@
         });
         tokenClient.requestAccessToken();
       } else {
-        // 未設定 OAuth Client ID 時，在本機產生唯一識別 ID 模擬 Google ID 綁定
         completeGoogleIdLogin(getOrCreateLocalGoogleId());
       }
     }
@@ -799,9 +831,9 @@
         };
         syncUserToLeaderboard();
         renderAll();
+        syncPlayerToGameIframe();
         closeModals();
       } else {
-        // 首次登入此 Google ID：建立預設網名並開啟網名設定視窗讓玩家自訂
         const defaultNick = 'ToyPlayer_' + Math.floor(100 + Math.random() * 900);
         currentUser = {
           googleId,
@@ -811,6 +843,7 @@
         };
         syncUserToLeaderboard();
         renderAll();
+        syncPlayerToGameIframe();
         openNicknameModal();
       }
     }
@@ -825,6 +858,7 @@
       currentUser.nickname = newNick;
       syncUserToLeaderboard();
       renderAll();
+      syncPlayerToGameIframe();
       closeModals();
     }
 
@@ -832,6 +866,7 @@
       currentUser = null;
       saveState();
       renderAll();
+      syncPlayerToGameIframe();
     }
 
     function activateVipForCurrentUser() {
@@ -840,6 +875,7 @@
       currentUser.points += 500;
       syncUserToLeaderboard();
       renderAll();
+      syncPlayerToGameIframe();
       closeModals();
       alert(I18N[currentLang].alertVipSuccess(currentUser.nickname));
     }
@@ -863,6 +899,11 @@
 
       const data = event.data;
       if (!data || data.protocol !== 'POPTOY_ARCADE_V1') return;
+
+      if (data.type === 'ARCADE_READY') {
+        syncPlayerToGameIframe();
+        return;
+      }
 
       if (data.type === 'ARCADE_REQUEST_CLOSE') {
         closeGamePlayer();
