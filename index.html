@@ -59,6 +59,8 @@
       align-items: center;
       gap: 7px;
     }
+    .user-badge.clickable { cursor: pointer; transition: border-color 0.15s; }
+    .user-badge.clickable:hover { border-color: var(--primary); }
     .vip-tag { background: var(--vip); color: #fff; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
     .free-tag { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
     button {
@@ -78,8 +80,9 @@
     .btn-play { background: var(--green); color: #fff; width: 100%; padding: 10px; font-size: 14px; }
     .btn-locked { background: #334155; color: #facc15; width: 100%; padding: 10px; font-size: 14px; }
     .btn-google {
-      background: #fff; color: #1e293b; width: 100%; padding: 11px; font-size: 14px;
+      background: #fff; color: #1e293b; width: 100%; padding: 12px; font-size: 14px;
       display: flex; align-items: center; justify-content: center; gap: 8px;
+      box-shadow: 0 4px 14px rgba(255, 255, 255, 0.12);
     }
     .container { max-width: 1140px; margin: 0 auto; padding: 20px 20px 60px; width: 100%; flex: 1; }
     .hero-card {
@@ -139,6 +142,8 @@
     .modal-box h2 { font-size: 20px; margin-bottom: 6px; }
     .modal-box p { font-size: 13px; color: var(--muted); margin-bottom: 14px; line-height: 1.5; }
     .privacy-note { background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.25); color: #bae6fd; font-size: 11.5px; padding: 8px 10px; border-radius: 10px; margin-bottom: 14px; line-height: 1.45; }
+    .id-badge-box { background: #090d16; border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; font-size: 12px; color: var(--muted); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .id-badge-box code { color: #38bdf8; font-weight: 700; }
     .form-group { margin-bottom: 12px; }
     .form-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
     .form-group input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: #090d16; color: #fff; font-size: 13.5px; }
@@ -155,12 +160,13 @@
     <div class="brand">🎮 PopToy Arcade</div>
     <div class="nav-actions">
       <button class="btn-lang" id="lang-toggle-btn" onclick="toggleLanguage()">🌐 English</button>
-      <div class="user-badge">
-        <span id="user-name-display">遊客 (未登入)</span>
+      <div class="user-badge" id="user-badge-box" onclick="handleBadgeClick()">
+        <span id="user-name-display">Guest</span>
         <span class="free-tag" id="user-tier-badge">GUEST</span>
       </div>
       <button class="btn-vip" id="nav-upgrade-btn" onclick="openVipModal()">👑 升級 VIP</button>
-      <button class="btn-primary" id="nav-auth-btn" onclick="openAuthModal()">登入 / 註冊</button>
+      <button class="btn-primary" id="nav-auth-btn" onclick="openAuthModal()">Google 登入</button>
+      <button class="btn-ghost hidden" id="nav-edit-name-btn" onclick="openNicknameModal()">✏️ 改網名</button>
       <button class="btn-ghost hidden" id="nav-logout-btn" onclick="logoutUser()">登出</button>
     </div>
   </header>
@@ -169,7 +175,7 @@
     <section class="hero-card">
       <div>
         <h1 id="hero-title">登入即玩原創休閒小遊戲</h1>
-        <p id="hero-subtitle">多遊戲解耦架構，僅保留你的玩家名字即可參與積分榜！免費暢玩精選遊戲，開通 VIP 通行證解鎖全站遊戲庫。</p>
+        <p id="hero-subtitle">使用 Google ID 綁定帳號並自訂專屬網名，絕不公開真實姓名！免費暢玩精選遊戲，開通 VIP 解鎖全站遊戲庫。</p>
       </div>
       <div>
         <button class="btn-vip" id="hero-cta-btn" style="padding: 12px 20px; font-size: 14px;" onclick="openVipModal()">✨ 解鎖全站遊戲庫</button>
@@ -194,7 +200,7 @@
         <div class="lb-panel">
           <div class="lb-header">
             <h3 id="player-lb-title">🏆 玩家積分排行</h3>
-            <span class="lb-sub" id="player-lb-sub">玩家總積分</span>
+            <span class="lb-sub" id="player-lb-sub">玩家網名總積分</span>
           </div>
           <div id="top-players-list"></div>
           <div style="margin-top: 12px;">
@@ -205,8 +211,9 @@
     </div>
   </div>
 
-  <footer>© 2026 PopToy Arcade • Decoupled Multi-Repo Arcade Architecture</footer>
+  <footer>© 2026 PopToy Arcade • Google ID Linked • Nickname Privacy Protection</footer>
 
+  <!-- Fullscreen Embedded Game Player -->
   <div class="player-modal hidden" id="player-modal">
     <div class="player-topbar">
       <strong id="playing-game-title">Skyward Dash</strong>
@@ -223,37 +230,51 @@
     </div>
   </div>
 
+  <!-- Step 1: Google Sign-In Modal -->
   <div class="modal-backdrop hidden" id="auth-modal">
     <div class="modal-box">
-      <h2 id="auth-modal-title">玩家登入 / 快速建立通行證</h2>
+      <h2 id="auth-modal-title">登入 PopToy Arcade</h2>
       <div class="privacy-note" id="auth-privacy-note">
-        🛡️ <strong>零個資資料庫設計：</strong>本網站不建立密碼庫、不儲存任何個人隱私資料，僅保留你的顯示名稱用於排行榜與 VIP 狀態識別。
+        🛡️ <strong>隱私保護設計：</strong>我們僅記錄你的 Google ID 作為帳號識別碼，登入後可自訂專屬<strong>網名</strong>，全站不會顯示你的真實姓名。
       </div>
       <button class="btn-google" onclick="handleGoogleSignIn()">
-        <span style="font-weight:900; color:#2563eb;">G</span>
-        <span id="btn-google-text">使用 Google 帳號一鍵登入（僅取名字）</span>
+        <span style="font-weight:900; color:#2563eb; font-size:16px;">G</span>
+        <span id="btn-google-text">使用 Google 帳號登入</span>
       </button>
-      <div class="divider" id="auth-or-divider">── 或輸入顯示名稱直接建立／登入 ──</div>
-      <div class="form-group">
-        <label id="label-nickname">玩家顯示名稱（僅保存名字）</label>
-        <input type="text" id="login-username" maxlength="20" placeholder="例如：MochiMaster / Alex" />
-      </div>
-      <button class="btn-primary" id="btn-submit-nickname" style="width:100%; padding:11px;" onclick="submitNicknameLogin()">確認並進入大廳</button>
-      <details style="margin-top:12px; font-size:11.5px; color:#94a3b8;">
+      <details style="margin-top:14px; font-size:11.5px; color:#94a3b8;">
         <summary style="cursor:pointer;" id="oauth-config-summary">⚙️ 站長設定：填入 Google OAuth Client ID（選填）</summary>
         <div style="margin-top:6px;">
           <input type="text" id="google-cid-input" placeholder="貼上 Google Cloud Client ID" style="width:100%; padding:7px; border-radius:8px; border:1px solid var(--border); background:#090d16; color:#fff; font-size:12px;" />
           <button class="btn-ghost" style="width:100%; margin-top:6px; padding:6px; font-size:11.5px;" onclick="saveGoogleClientId()">儲存 Client ID</button>
         </div>
       </details>
-      <button class="btn-ghost" id="btn-auth-cancel" style="width:100%; margin-top:10px;" onclick="closeModals()">取消</button>
+      <button class="btn-ghost" id="btn-auth-cancel" style="width:100%; margin-top:12px;" onclick="closeModals()">繼續以 Guest 身分瀏覽</button>
     </div>
   </div>
 
+  <!-- Step 2: Set / Edit Nickname Modal -->
+  <div class="modal-backdrop hidden" id="nickname-modal">
+    <div class="modal-box">
+      <h2 id="nick-modal-title">設定你的遊戲網名</h2>
+      <p id="nick-modal-desc">你的 Google ID 已成功綁定！請設定一個在排行榜與大廳公開顯示的網名（不會顯示真實姓名）。</p>
+      <div class="id-badge-box">
+        <span id="nick-id-label">綁定帳號 ID</span>
+        <code id="bound-google-id-display">GID_88421</code>
+      </div>
+      <div class="form-group">
+        <label id="label-nickname">專屬遊戲網名（Nickname）</label>
+        <input type="text" id="nickname-input" maxlength="20" placeholder="例如：MochiMaster / NeonFox" />
+      </div>
+      <button class="btn-primary" id="btn-save-nickname" style="width:100%; padding:11px;" onclick="saveNickname()">儲存網名並進入大廳</button>
+      <button class="btn-ghost" id="btn-nick-cancel" style="width:100%; margin-top:8px;" onclick="closeModals()">取消</button>
+    </div>
+  </div>
+
+  <!-- VIP Upgrade Modal -->
   <div class="modal-backdrop hidden" id="vip-modal">
     <div class="modal-box">
       <h2 id="vip-modal-title">👑 開通 VIP 全站通行證</h2>
-      <p id="vip-modal-desc">一次付費，立即解鎖網站內所有鎖定小遊戲與後續更新遊戲。</p>
+      <p id="vip-modal-desc">一次付費，將 VIP 權限永久綁定至你的 Google ID，立即解鎖全站小遊戲。</p>
       <div class="plan-box">
         <div class="plan-price">HK$ 38 <span id="vip-plan-unit" style="font-size:12px; color:#94a3b8; font-weight:400;">/ 永久暢玩版</span></div>
         <ul class="plan-list" id="vip-plan-list">
@@ -277,58 +298,74 @@
 
     const I18N = {
       zh: {
-        langBtn: '🌐 English', guestName: '遊客 (未登入)', upgradeBtn: '👑 升級 VIP',
-        authBtn: '登入 / 註冊', logoutBtn: '登出',
+        langBtn: '🌐 English', guestName: 'Guest', upgradeBtn: '👑 升級 VIP',
+        authBtn: 'Google 登入', editNameBtn: '✏️ 改網名', logoutBtn: '登出',
         heroTitle: '登入即玩原創休閒小遊戲',
-        heroSubtitle: '多遊戲解耦架構，僅保留你的玩家名字即可參與積分榜！免費暢玩精選遊戲，開通 VIP 通行證解鎖全站遊戲庫。',
+        heroSubtitle: '使用 Google ID 綁定帳號並自訂專屬網名，絕不公開真實姓名！免費暢玩精選遊戲，開通 VIP 解鎖全站遊戲庫。',
         heroCta: '✨ 解鎖全站遊戲庫', gamesSection: '🕹️ 全部遊戲大廳',
         hotLbTitle: '🔥 遊戲熱度排行', hotLbSub: '依全站遊玩次數',
-        playerLbTitle: '🏆 玩家積分排行', playerLbSub: '玩家總積分',
+        playerLbTitle: '🏆 玩家積分排行', playerLbSub: '玩家網名總積分',
         checkinBtn: '⭐ 每日簽到 +150 積分', badgeFree: '🆓 免費暢玩',
         badgeVip: '👑 VIP 專屬', playNow: '▶ 立即遊玩', unlockVip: '🔒 開通 VIP 解鎖遊玩',
         playsUnit: '次遊玩', ptsUnit: '分', newTab: '新視窗開啟 ↗', backLobby: '✕ 返回大廳',
         syncNotice: (pts) => `已同步 +${pts} 積分至排行榜`,
-        authTitle: '玩家登入 / 快速建立通行證',
-        authPrivacy: '🛡️ <strong>零個資資料庫設計：</strong>本網站不建立密碼庫、不儲存任何個人隱私資料，僅保留你的顯示名稱用於排行榜與 VIP 狀態識別。',
-        googleBtnText: '使用 Google 帳號一鍵登入（僅取名字）', authOr: '── 或輸入顯示名稱直接建立／登入 ──',
-        nicknameLabel: '玩家顯示名稱（僅保存名字）', nicknamePlaceholder: '例如：MochiMaster / Alex',
-        submitNickname: '確認並進入大廳', oauthConfigSummary: '⚙️ 站長設定：填入 Google OAuth Client ID（選填）',
-        cancel: '取消', vipTitle: '👑 開通 VIP 全站通行證',
-        vipDesc: '一次付費，立即解鎖網站內所有鎖定小遊戲與後續更新遊戲。', vipUnit: '/ 永久暢玩版',
+        authTitle: '登入 PopToy Arcade',
+        authPrivacy: '🛡️ <strong>隱私保護設計：</strong>我們僅記錄你的 Google ID 作為帳號識別碼，登入後可自訂專屬<strong>網名</strong>，全站不會顯示你的真實姓名。',
+        googleBtnText: '使用 Google 帳號登入',
+        oauthConfigSummary: '⚙️ 站長設定：填入 Google OAuth Client ID（選填）',
+        cancelGuest: '繼續以 Guest 身分瀏覽',
+        nickTitle: '設定你的遊戲網名',
+        nickDesc: '你的 Google ID 已成功綁定！請設定一個在排行榜與大廳公開顯示的網名（不會顯示真實姓名）。',
+        nickIdLabel: '綁定帳號 ID',
+        nicknameLabel: '專屬遊戲網名（Nickname）',
+        nicknamePlaceholder: '例如：MochiMaster / NeonFox',
+        saveNickname: '儲存網名並進入大廳',
+        cancel: '取消',
+        vipTitle: '👑 開通 VIP 全站通行證',
+        vipDesc: '一次付費，將 VIP 權限永久綁定至你的 Google ID，立即解鎖全站小遊戲。', vipUnit: '/ 永久暢玩版',
         vipList: ['✅ 解鎖全站所有 VIP 專屬小遊戲', '✅ 未來新上架遊戲自動免費解鎖', '✅ 排行榜專屬 VIP 皇冠標識'],
         payNow: '💳 前往線上付款開通 VIP', vipDivider: '── 開發測試 / 兌換碼快速開通 ──',
         redeem: '兌換', later: '稍後再說',
-        alertLoginFirst: '請先輸入顯示名稱或使用 Google 登入，即可參與積分榜與開通 VIP！',
+        alertLoginFirst: '請先使用 Google 帳號登入並設定你的網名！',
+        alertEmptyNick: '請輸入至少 1 個字元的遊戲網名！',
         alertComingSoon: (title) => `🎉 你已擁有 VIP 權限！《${title}》即將上線，日後只要將獨立遊戲網址填入 GAMES 陣列即可直接遊玩。`,
-        alertVipSuccess: (name) => `🎉 恭喜 ${name}！已成功開通 VIP 全站通行證，現在可以暢玩全部遊戲了！`,
+        alertVipSuccess: (nick) => `🎉 恭喜 ${nick}！VIP 全站通行證已綁定至你的 Google ID，現在可以暢玩全部遊戲了！`,
         alertCheckinDone: '今天已經簽到過囉，明天再來領取積分吧！',
         alertCheckinSuccess: (pts) => `⭐ 簽到成功！獲得 +150 積分，目前總積分：${pts}`
       },
       en: {
-        langBtn: '🌐 繁體中文', guestName: 'Guest (Not Signed In)', upgradeBtn: '👑 Go VIP',
-        authBtn: 'Sign In / Join', logoutBtn: 'Sign Out',
+        langBtn: '🌐 繁體中文', guestName: 'Guest', upgradeBtn: '👑 Go VIP',
+        authBtn: 'Sign In with Google', editNameBtn: '✏️ Nickname', logoutBtn: 'Sign Out',
         heroTitle: 'Play Original Arcade Mini-Games Instantly',
-        heroSubtitle: 'Decoupled multi-game portal: we only keep your display name for rankings. Play free games or unlock all games with a VIP Pass.',
+        heroSubtitle: 'Link your Google ID and pick a custom gaming nickname—your real name is never shown! Play free games or unlock all with VIP.',
         heroCta: '✨ Unlock All Games', gamesSection: '🕹️ All Games Lobby',
         hotLbTitle: '🔥 Hot Games Ranking', hotLbSub: 'By total plays',
-        playerLbTitle: '🏆 Top Players Leaderboard', playerLbSub: 'Total Points',
+        playerLbTitle: '🏆 Top Players Leaderboard', playerLbSub: 'Player Nickname Score',
         checkinBtn: '⭐ Daily Check-In +150 Pts', badgeFree: '🆓 FREE TO PLAY',
         badgeVip: '👑 VIP ONLY', playNow: '▶ PLAY NOW', unlockVip: '🔒 UNLOCK WITH VIP',
         playsUnit: 'plays', ptsUnit: 'pts', newTab: 'Open in New Tab ↗', backLobby: '✕ Back to Lobby',
         syncNotice: (pts) => `Synced +${pts} pts to Leaderboard`,
-        authTitle: 'Player Sign In / Quick Pass',
-        authPrivacy: '🛡️ <strong>Zero-Database Privacy:</strong> No passwords or personal data are stored on any server. We only keep your display name for rankings and VIP status.',
-        googleBtnText: 'Continue with Google (Name Only)', authOr: '── Or enter a display name directly ──',
-        nicknameLabel: 'Display Name (Name Only)', nicknamePlaceholder: 'e.g. MochiMaster / Alex',
-        submitNickname: 'Continue to Arcade', oauthConfigSummary: '⚙️ Admin: Set Google OAuth Client ID (Optional)',
-        cancel: 'Cancel', vipTitle: '👑 Unlock VIP All-Access Pass',
-        vipDesc: 'One-time unlock for every VIP mini-game and all future releases on this arcade.', vipUnit: '/ Lifetime Access',
+        authTitle: 'Sign In to PopToy Arcade',
+        authPrivacy: '🛡️ <strong>Privacy-First Login:</strong> Only your Google ID is recorded as your account key. You choose a custom <strong>Nickname</strong> to display—your real name is never shown.',
+        googleBtnText: 'Continue with Google',
+        oauthConfigSummary: '⚙️ Admin: Set Google OAuth Client ID (Optional)',
+        cancelGuest: 'Continue as Guest',
+        nickTitle: 'Choose Your Gaming Nickname',
+        nickDesc: 'Your Google ID is linked! Set the display nickname shown in the lobby and leaderboard (real name stays private).',
+        nickIdLabel: 'Linked Account ID',
+        nicknameLabel: 'Gaming Nickname',
+        nicknamePlaceholder: 'e.g. MochiMaster / NeonFox',
+        saveNickname: 'Save Nickname & Enter Lobby',
+        cancel: 'Cancel',
+        vipTitle: '👑 Unlock VIP All-Access Pass',
+        vipDesc: 'One-time unlock bound permanently to your Google ID for all current and future mini-games.', vipUnit: '/ Lifetime Access',
         vipList: ['✅ Unlock all VIP-exclusive mini-games', '✅ Free access to all future game releases', '✅ Exclusive VIP Crown badge on Leaderboard'],
         payNow: '💳 Proceed to Online Payment', vipDivider: '── Test / Promo Code Activation ──',
         redeem: 'Redeem', later: 'Maybe Later',
-        alertLoginFirst: 'Please sign in with Google or enter a display name first!',
+        alertLoginFirst: 'Please sign in with Google and set your nickname first!',
+        alertEmptyNick: 'Please enter a valid gaming nickname!',
         alertComingSoon: (title) => `🎉 VIP Unlocked! "${title}" is coming soon—paste its independent game URL into GAMES to launch it.`,
-        alertVipSuccess: (name) => `🎉 Congrats ${name}! VIP All-Access is now active across all games!`,
+        alertVipSuccess: (nick) => `🎉 Congrats ${nick}! VIP All-Access is now linked to your Google ID!`,
         alertCheckinDone: 'You have already claimed today’s check-in points. Come back tomorrow!',
         alertCheckinSuccess: (pts) => `⭐ Checked in! +150 Pts added. Total score: ${pts}`
       }
@@ -336,7 +373,6 @@
 
     let currentLang = localStorage.getItem('portal_lang') || 'zh';
 
-    // 統一遊戲註冊表：每款遊戲對應獨立倉庫部署的網址與積分倍率
     const GAMES = [
       {
         id: 'skyward-dash',
@@ -397,16 +433,22 @@
     ];
 
     let activeGameId = null;
-    let currentUser = JSON.parse(localStorage.getItem('portal_user_v2') || 'null');
+
+    // 帳號結構：{ googleId: 'gid_xxx', nickname: 'MochiMaster', isVip: false, points: 100 }
+    let currentUser = JSON.parse(localStorage.getItem('portal_user_v3') || 'null');
+    // 依 googleId 儲存帳號資料表，確保重新登入同一 Google ID 時能找回網名、積分與 VIP
+    let accountDirectory = JSON.parse(localStorage.getItem('portal_accounts_v3') || '{}');
+
     let gamePlayCounts = JSON.parse(localStorage.getItem('portal_game_plays') || 'null') || {
       'skyward-dash': 1280, 'neon-galaxy': 840, 'boba-match': 695, 'cyber-drift': 530
     };
-    let playerLeaderboard = JSON.parse(localStorage.getItem('portal_player_lb') || 'null') || [
-      { name: 'MochiStar', points: 4850, isVip: true },
-      { name: 'SkyWalkerHK', points: 3620, isVip: true },
-      { name: 'BobaQueen', points: 2940, isVip: false },
-      { name: 'PixelRunner', points: 2150, isVip: true },
-      { name: 'CloudHopper', points: 1480, isVip: false }
+
+    let playerLeaderboard = JSON.parse(localStorage.getItem('portal_player_lb_v3') || 'null') || [
+      { googleId: 'seed_1', nickname: 'MochiStar', points: 4850, isVip: true },
+      { googleId: 'seed_2', nickname: 'SkyWalkerHK', points: 3620, isVip: true },
+      { googleId: 'seed_3', nickname: 'BobaQueen', points: 2940, isVip: false },
+      { googleId: 'seed_4', nickname: 'PixelRunner', points: 2150, isVip: true },
+      { googleId: 'seed_5', nickname: 'CloudHopper', points: 1480, isVip: false }
     ];
 
     function toggleLanguage() {
@@ -416,21 +458,32 @@
     }
 
     function saveState() {
-      if (currentUser) localStorage.setItem('portal_user_v2', JSON.stringify(currentUser));
-      else localStorage.removeItem('portal_user_v2');
+      if (currentUser) {
+        localStorage.setItem('portal_user_v3', JSON.stringify(currentUser));
+        accountDirectory[currentUser.googleId] = { ...currentUser };
+      } else {
+        localStorage.removeItem('portal_user_v3');
+      }
+      localStorage.setItem('portal_accounts_v3', JSON.stringify(accountDirectory));
       localStorage.setItem('portal_game_plays', JSON.stringify(gamePlayCounts));
-      localStorage.setItem('portal_player_lb', JSON.stringify(playerLeaderboard));
+      localStorage.setItem('portal_player_lb_v3', JSON.stringify(playerLeaderboard));
     }
 
     function syncUserToLeaderboard() {
       if (!currentUser) return;
-      const idx = playerLeaderboard.findIndex(p => p.name.toLowerCase() === currentUser.name.toLowerCase());
+      const idx = playerLeaderboard.findIndex(p => p.googleId === currentUser.googleId);
       if (idx >= 0) {
+        playerLeaderboard[idx].nickname = currentUser.nickname;
         playerLeaderboard[idx].points = Math.max(playerLeaderboard[idx].points, currentUser.points);
         playerLeaderboard[idx].isVip = currentUser.isVip;
         currentUser.points = playerLeaderboard[idx].points;
       } else {
-        playerLeaderboard.push({ name: currentUser.name, points: currentUser.points, isVip: currentUser.isVip });
+        playerLeaderboard.push({
+          googleId: currentUser.googleId,
+          nickname: currentUser.nickname,
+          points: currentUser.points,
+          isVip: currentUser.isVip
+        });
       }
       playerLeaderboard.sort((a, b) => b.points - a.points);
       playerLeaderboard = playerLeaderboard.slice(0, 10);
@@ -458,6 +511,7 @@
       document.getElementById('lang-toggle-btn').textContent = t.langBtn;
       document.getElementById('nav-upgrade-btn').textContent = t.upgradeBtn;
       document.getElementById('nav-auth-btn').textContent = t.authBtn;
+      document.getElementById('nav-edit-name-btn').textContent = t.editNameBtn;
       document.getElementById('nav-logout-btn').textContent = t.logoutBtn;
       document.getElementById('hero-title').textContent = t.heroTitle;
       document.getElementById('hero-subtitle').textContent = t.heroSubtitle;
@@ -473,12 +527,15 @@
       document.getElementById('auth-modal-title').textContent = t.authTitle;
       document.getElementById('auth-privacy-note').innerHTML = t.authPrivacy;
       document.getElementById('btn-google-text').textContent = t.googleBtnText;
-      document.getElementById('auth-or-divider').textContent = t.authOr;
-      document.getElementById('label-nickname').textContent = t.nicknameLabel;
-      document.getElementById('login-username').placeholder = t.nicknamePlaceholder;
-      document.getElementById('btn-submit-nickname').textContent = t.submitNickname;
       document.getElementById('oauth-config-summary').textContent = t.oauthConfigSummary;
-      document.getElementById('btn-auth-cancel').textContent = t.cancel;
+      document.getElementById('btn-auth-cancel').textContent = t.cancelGuest;
+      document.getElementById('nick-modal-title').textContent = t.nickTitle;
+      document.getElementById('nick-modal-desc').textContent = t.nickDesc;
+      document.getElementById('nick-id-label').textContent = t.nickIdLabel;
+      document.getElementById('label-nickname').textContent = t.nicknameLabel;
+      document.getElementById('nickname-input').placeholder = t.nicknamePlaceholder;
+      document.getElementById('btn-save-nickname').textContent = t.saveNickname;
+      document.getElementById('btn-nick-cancel').textContent = t.cancel;
       document.getElementById('vip-modal-title').textContent = t.vipTitle;
       document.getElementById('vip-modal-desc').textContent = t.vipDesc;
       document.getElementById('vip-plan-unit').textContent = t.vipUnit;
@@ -488,30 +545,38 @@
       document.getElementById('btn-redeem-code').textContent = t.redeem;
       document.getElementById('btn-vip-later').textContent = t.later;
 
+      const badgeBox = document.getElementById('user-badge-box');
       const nameEl = document.getElementById('user-name-display');
       const tierEl = document.getElementById('user-tier-badge');
       const authBtn = document.getElementById('nav-auth-btn');
+      const editNameBtn = document.getElementById('nav-edit-name-btn');
       const logoutBtn = document.getElementById('nav-logout-btn');
       const upgradeBtn = document.getElementById('nav-upgrade-btn');
 
       if (currentUser) {
-        nameEl.textContent = `${currentUser.name} (${currentUser.points} ${t.ptsUnit})`;
+        // 已登入：僅顯示網名，絕不顯示真實姓名
+        nameEl.textContent = `${currentUser.nickname} (${currentUser.points} ${t.ptsUnit})`;
+        badgeBox.classList.add('clickable');
         authBtn.classList.add('hidden');
+        editNameBtn.classList.remove('hidden');
         logoutBtn.classList.remove('hidden');
         if (currentUser.isVip) {
           tierEl.textContent = 'VIP';
           tierEl.className = 'vip-tag';
           upgradeBtn.classList.add('hidden');
         } else {
-          tierEl.textContent = 'FREE';
+          tierEl.textContent = 'PLAYER';
           tierEl.className = 'free-tag';
           upgradeBtn.classList.remove('hidden');
         }
       } else {
+        // 未登入：統一顯示 Guest
         nameEl.textContent = t.guestName;
         tierEl.textContent = 'GUEST';
         tierEl.className = 'free-tag';
+        badgeBox.classList.remove('clickable');
         authBtn.classList.remove('hidden');
+        editNameBtn.classList.add('hidden');
         logoutBtn.classList.add('hidden');
         upgradeBtn.classList.remove('hidden');
       }
@@ -567,15 +632,21 @@
         `;
       }).join('');
 
+      // 排行榜只顯示玩家網名 (nickname)
       document.getElementById('top-players-list').innerHTML = playerLeaderboard.slice(0, 7).map((p, idx) => `
         <div class="lb-item">
           <div class="lb-left">
             <span class="rank-num rank-${idx + 1}">${idx + 1}</span>
-            <span class="lb-name">${p.name} ${p.isVip ? '👑' : ''}</span>
+            <span class="lb-name">${p.nickname} ${p.isVip ? '👑' : ''}</span>
           </div>
           <span class="lb-val">${p.points.toLocaleString()} ${t.ptsUnit}</span>
         </div>
       `).join('');
+    }
+
+    function handleBadgeClick() {
+      if (currentUser) openNicknameModal();
+      else openAuthModal();
     }
 
     function handleGameClick(gameId) {
@@ -626,11 +697,11 @@
         return;
       }
       const today = new Date().toISOString().slice(0, 10);
-      if (localStorage.getItem(`portal_checkin_${currentUser.name}`) === today) {
+      if (localStorage.getItem(`portal_checkin_${currentUser.googleId}`) === today) {
         alert(t.alertCheckinDone);
         return;
       }
-      localStorage.setItem(`portal_checkin_${currentUser.name}`, today);
+      localStorage.setItem(`portal_checkin_${currentUser.googleId}`, today);
       currentUser.points += 150;
       syncUserToLeaderboard();
       renderAll();
@@ -641,6 +712,14 @@
       closeModals();
       document.getElementById('google-cid-input').value = localStorage.getItem('portal_google_cid') || '';
       document.getElementById('auth-modal').classList.remove('hidden');
+    }
+
+    function openNicknameModal() {
+      if (!currentUser) return;
+      closeModals();
+      document.getElementById('bound-google-id-display').textContent = maskGoogleId(currentUser.googleId);
+      document.getElementById('nickname-input').value = currentUser.nickname;
+      document.getElementById('nickname-modal').classList.remove('hidden');
     }
 
     function openVipModal() {
@@ -655,7 +734,13 @@
 
     function closeModals() {
       document.getElementById('auth-modal').classList.add('hidden');
+      document.getElementById('nickname-modal').classList.add('hidden');
       document.getElementById('vip-modal').classList.add('hidden');
+    }
+
+    function maskGoogleId(gid) {
+      if (!gid || gid.length <= 8) return gid;
+      return `${gid.slice(0, 5)}...${gid.slice(-4)}`;
     }
 
     function saveGoogleClientId() {
@@ -663,48 +748,81 @@
       alert(currentLang === 'zh' ? 'Google Client ID 已儲存！' : 'Google Client ID saved!');
     }
 
+    // 登入 Google 並僅讀取 Google ID (sub)，不使用真實姓名
     function handleGoogleSignIn() {
       const cid = localStorage.getItem('portal_google_cid') || '';
       if (cid && window.google && window.google.accounts && window.google.accounts.oauth2) {
         const tokenClient = window.google.accounts.oauth2.initTokenClient({
           client_id: cid,
-          scope: 'profile',
+          scope: 'openid',
           callback: (resp) => {
             if (resp && resp.access_token) {
               fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
                 headers: { Authorization: `Bearer ${resp.access_token}` }
               })
               .then(r => r.json())
-              .then(profile => finishNameOnlyLogin(profile.name || 'GooglePlayer'))
-              .catch(() => finishNameOnlyLogin('GooglePlayer'));
+              .then(info => {
+                const googleSubId = info.sub ? `GID_${info.sub}` : getOrCreateLocalGoogleId();
+                completeGoogleIdLogin(googleSubId);
+              })
+              .catch(() => completeGoogleIdLogin(getOrCreateLocalGoogleId()));
             }
           }
         });
         tokenClient.requestAccessToken();
       } else {
-        finishNameOnlyLogin('Google_' + Math.floor(100 + Math.random() * 900));
+        // 未設定 OAuth Client ID 時，在本機產生唯一識別 ID 模擬 Google ID 綁定
+        completeGoogleIdLogin(getOrCreateLocalGoogleId());
       }
     }
 
-    function submitNicknameLogin() {
-      const nameInput = document.getElementById('login-username').value.trim();
-      if (!nameInput) {
-        alert(I18N[currentLang].alertLoginFirst);
-        return;
+    function getOrCreateLocalGoogleId() {
+      let cachedGid = localStorage.getItem('portal_device_gid');
+      if (!cachedGid) {
+        cachedGid = 'GID_' + Math.random().toString(36).substring(2, 10).toUpperCase();
+        localStorage.setItem('portal_device_gid', cachedGid);
       }
-      finishNameOnlyLogin(nameInput);
+      return cachedGid;
     }
 
-    function finishNameOnlyLogin(displayName) {
-      const savedVipMap = JSON.parse(localStorage.getItem('portal_vip_accounts') || '{}');
-      const existingEntry = playerLeaderboard.find(p => p.name.toLowerCase() === displayName.toLowerCase());
+    function completeGoogleIdLogin(googleId) {
       const pendingPts = parseInt(localStorage.getItem('portal_pending_points') || '0', 10);
       localStorage.removeItem('portal_pending_points');
-      currentUser = {
-        name: displayName,
-        isVip: Boolean(savedVipMap[displayName]),
-        points: (existingEntry ? existingEntry.points : 100) + pendingPts
-      };
+
+      const existing = accountDirectory[googleId];
+      if (existing) {
+        currentUser = {
+          googleId,
+          nickname: existing.nickname,
+          isVip: Boolean(existing.isVip),
+          points: (existing.points || 100) + pendingPts
+        };
+        syncUserToLeaderboard();
+        renderAll();
+        closeModals();
+      } else {
+        // 首次登入此 Google ID：建立預設網名並開啟網名設定視窗讓玩家自訂
+        const defaultNick = 'ToyPlayer_' + Math.floor(100 + Math.random() * 900);
+        currentUser = {
+          googleId,
+          nickname: defaultNick,
+          isVip: false,
+          points: 100 + pendingPts
+        };
+        syncUserToLeaderboard();
+        renderAll();
+        openNicknameModal();
+      }
+    }
+
+    function saveNickname() {
+      if (!currentUser) return;
+      const newNick = document.getElementById('nickname-input').value.trim();
+      if (!newNick) {
+        alert(I18N[currentLang].alertEmptyNick);
+        return;
+      }
+      currentUser.nickname = newNick;
       syncUserToLeaderboard();
       renderAll();
       closeModals();
@@ -720,13 +838,10 @@
       if (!currentUser) return;
       currentUser.isVip = true;
       currentUser.points += 500;
-      const savedVipMap = JSON.parse(localStorage.getItem('portal_vip_accounts') || '{}');
-      savedVipMap[currentUser.name] = true;
-      localStorage.setItem('portal_vip_accounts', JSON.stringify(savedVipMap));
       syncUserToLeaderboard();
       renderAll();
       closeModals();
-      alert(I18N[currentLang].alertVipSuccess(currentUser.name));
+      alert(I18N[currentLang].alertVipSuccess(currentUser.nickname));
     }
 
     function redeemVipCode() {
@@ -737,12 +852,11 @@
 
     function handleRealPayment() {
       const msg = currentLang === 'zh'
-        ? '目前尚未綁定 Stripe 正式收款連結。\n是否要模擬「付款成功」立即開通當前帳號的 VIP 權限？'
-        : 'Stripe payment link is not connected yet.\nSimulate a successful payment to unlock VIP now?';
+        ? '目前尚未綁定 Stripe 正式收款連結。\n是否要模擬「付款成功」立即開通當前 Google ID 的 VIP 權限？'
+        : 'Stripe payment link is not connected yet.\nSimulate a successful payment to unlock VIP for this Google ID now?';
       if (confirm(msg)) activateVipForCurrentUser();
     }
 
-    // 統一接收子遊戲遵循 PopToySDK 契約送出的事件
     window.addEventListener('message', (event) => {
       const iframeWin = document.getElementById('game-iframe')?.contentWindow;
       if (iframeWin && event.source !== iframeWin) return;
