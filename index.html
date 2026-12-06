@@ -192,6 +192,17 @@
     .lb-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
     .lb-header h3 { font-size: 15px; font-weight: 800; }
     .lb-sub { font-size: 11px; color: var(--muted); }
+    .lb-select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #090d16;
+      color: #f8fafc;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
     .cloud-pill {
       font-size: 10px;
       font-weight: 800;
@@ -427,6 +438,18 @@
 
         <div class="lb-panel">
           <div class="lb-header">
+            <div>
+              <h3 id="game-score-lb-title">🎯 分遊戲最高分排行</h3>
+              <span class="lb-sub" id="game-score-lb-sub">統一收口雲端紀錄</span>
+            </div>
+            <span class="cloud-pill local" id="game-scores-cloud-badge" onclick="refreshGameScoresLeaderboard(selectedScoreGameId)" title="點擊重新同步分遊戲榜" style="cursor:pointer;">LOCAL CACHE</span>
+          </div>
+          <select class="lb-select" id="score-game-select" onchange="onScoreGameSelectChange(this.value)"></select>
+          <div id="per-game-scores-list"></div>
+        </div>
+
+        <div class="lb-panel">
+          <div class="lb-header">
             <h3 id="ads-panel-title">📢 H5 Games Ads 狀態</h3>
             <span class="ad-status-pill" id="ads-status-badge">READY</span>
           </div>
@@ -544,8 +567,10 @@
     const SUPABASE_URL = 'https://yyynexvpkqvzefoeirer.supabase.co';
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_s_dB8KIeCSLnIa7losQk5Q_fQREbKmE';
     const SUPABASE_LEADERBOARD_TABLE = 'player_leaderboard';
+    const SUPABASE_GAME_SCORES_TABLE = 'game_scores';
 
     let supabaseLiveMode = false;
+    let gameScoresLiveMode = false;
 
     const SupabaseLeaderboardClient = (function () {
       function getHeaders() {
@@ -598,9 +623,55 @@
         return true;
       }
 
+      async function fetchGameScores(gameId, limit = 10) {
+        const encodedGameId = encodeURIComponent(gameId);
+        const endpoint = `${SUPABASE_URL}/rest/v1/${SUPABASE_GAME_SCORES_TABLE}?select=game_id,google_id,nickname,best_score&game_id=eq.${encodedGameId}&order=best_score.desc&limit=${limit}`;
+        const res = await fetch(endpoint, {
+          method: 'GET',
+          headers: getHeaders()
+        });
+        if (!res.ok) {
+          throw new Error(`Supabase game_scores GET failed (${res.status})`);
+        }
+        const rows = await res.json();
+        if (!Array.isArray(rows)) return [];
+        return rows.map(r => ({
+          gameId: String(r.game_id || gameId),
+          googleId: String(r.google_id || ''),
+          nickname: String(r.nickname || 'Guest'),
+          bestScore: Number(r.best_score) || 0
+        })).filter(r => r.googleId);
+      }
+
+      async function upsertGameBestScore({ gameId, googleId, nickname, bestScore }) {
+        if (!gameId || !googleId) return false;
+        const endpoint = `${SUPABASE_URL}/rest/v1/${SUPABASE_GAME_SCORES_TABLE}?on_conflict=game_id,google_id`;
+        const payload = [{
+          game_id: String(gameId),
+          google_id: String(googleId),
+          nickname: String(nickname || 'Guest'),
+          best_score: Math.max(0, Math.floor(Number(bestScore) || 0)),
+          updated_at: new Date().toISOString()
+        }];
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            ...getHeaders(),
+            'Prefer': 'resolution=merge-duplicates,return=representation'
+          },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) {
+          throw new Error(`Supabase game_scores UPSERT failed (${res.status})`);
+        }
+        return true;
+      }
+
       return {
         fetchTopPlayers,
-        upsertPlayer
+        upsertPlayer,
+        fetchGameScores,
+        upsertGameBestScore
       };
     })();
 
@@ -741,6 +812,8 @@
         guideProTip: '💡 <strong>進階高分秘訣：</strong>高空移動與易碎平台較多時，優先穩住落點再吃道具；每日簽到可額外領取 +150 積分，幫助更快衝上排行榜前列。',
         hotLbTitle: '🔥 遊戲熱度排行', hotLbSub: '依全站遊玩次數',
         playerLbTitle: '🏆 玩家積分排行', playerLbSub: '玩家網名總積分',
+        gameScoreLbTitle: '🎯 分遊戲最高分排行', gameScoreLbSub: '統一收口雲端紀錄',
+        noGameScoreYet: '尚無此遊戲紀錄，快去挑戰第一名！',
         checkinBtn: '⭐ 每日簽到 +150 積分', badgeFree: '🆓 免費暢玩',
         badgeVip: '👑 VIP 專屬', playNow: '▶ 立即遊玩', unlockVip: '🔒 開通 VIP 解鎖遊玩',
         playsUnit: '次遊玩', ptsUnit: '分', newTab: '新視窗開啟 ↗', backLobby: '✕ 返回大廳',
@@ -849,6 +922,8 @@
         guideProTip: '💡 <strong>Pro Strategy Tip:</strong> When moving and fragile platforms appear together, prioritize a clean landing first, then grab fruits—and claim Daily Check-In (+150 pts) to climb faster.',
         hotLbTitle: '🔥 Hot Games Ranking', hotLbSub: 'By total plays',
         playerLbTitle: '🏆 Top Players Leaderboard', playerLbSub: 'Player Nickname Score',
+        gameScoreLbTitle: '🎯 Per-Game Top Scores', gameScoreLbSub: 'Centralized Cloud Records',
+        noGameScoreYet: 'No scores recorded for this game yet.',
         checkinBtn: '⭐ Daily Check-In +150 Pts', badgeFree: '🆓 FREE TO PLAY',
         badgeVip: '👑 VIP ONLY', playNow: '▶ PLAY NOW', unlockVip: '🔒 UNLOCK WITH VIP',
         playsUnit: 'plays', ptsUnit: 'pts', newTab: 'Open in New Tab ↗', backLobby: '✕ Back to Lobby',
@@ -1195,6 +1270,7 @@
     ];
 
     let activeGameId = null;
+    let selectedScoreGameId = GAMES[0].id;
 
     let currentUser = JSON.parse(localStorage.getItem('portal_user_v3') || 'null');
     let accountDirectory = JSON.parse(localStorage.getItem('portal_accounts_v3') || '{}');
@@ -1222,11 +1298,57 @@
       { googleId: 'seed_5', nickname: 'CloudHopper', points: 1480, isVip: false }
     ];
 
+    // Cache per-game best scores: { [gameId]: [ { googleId, nickname, bestScore } ] }
+    let gameScoresCache = JSON.parse(localStorage.getItem('portal_game_scores_v1') || '{}');
+
     function updateSupabaseBadge() {
       const badge = document.getElementById('supabase-lb-badge');
-      if (!badge) return;
-      badge.textContent = supabaseLiveMode ? 'SUPABASE LIVE' : 'LOCAL CACHE';
-      badge.className = supabaseLiveMode ? 'cloud-pill' : 'cloud-pill local';
+      if (badge) {
+        badge.textContent = supabaseLiveMode ? 'SUPABASE LIVE' : 'LOCAL CACHE';
+        badge.className = supabaseLiveMode ? 'cloud-pill' : 'cloud-pill local';
+      }
+      const gsBadge = document.getElementById('game-scores-cloud-badge');
+      if (gsBadge) {
+        gsBadge.textContent = gameScoresLiveMode ? 'SUPABASE LIVE' : 'LOCAL CACHE';
+        gsBadge.className = gameScoresLiveMode ? 'cloud-pill' : 'cloud-pill local';
+      }
+    }
+
+    function buildFormattedGameScoresList(gameId, rows) {
+      const source = Array.isArray(rows) ? rows : (gameScoresCache[gameId] || []);
+      return source
+        .slice()
+        .sort((a, b) => Number(b.bestScore || 0) - Number(a.bestScore || 0))
+        .slice(0, 10)
+        .map((item, idx) => ({
+          rank: idx + 1,
+          googleId: item.googleId,
+          nickname: item.nickname || 'Guest',
+          bestScore: Number(item.bestScore) || 0
+        }));
+    }
+
+    function pushGameScoresToTarget(targetWin, gameId, rows) {
+      if (!targetWin || !gameId) return;
+      try {
+        targetWin.postMessage({
+          protocol: 'POPTOY_ARCADE_V1',
+          type: 'ARCADE_GAME_SCORES_SYNC',
+          gameId,
+          scores: buildFormattedGameScoresList(gameId, rows),
+          live: Boolean(gameScoresLiveMode),
+          timestamp: Date.now()
+        }, '*');
+      } catch (_) {}
+    }
+
+    function pushGameScoresToGame(gameId, rows) {
+      const targetGameId = gameId || activeGameId;
+      if (!targetGameId) return;
+      const iframeWin = document.getElementById('game-iframe')?.contentWindow;
+      if (iframeWin) {
+        pushGameScoresToTarget(iframeWin, targetGameId, rows);
+      }
     }
 
     async function refreshSupabaseLeaderboard() {
@@ -1278,6 +1400,123 @@
       }
     }
 
+    async function refreshGameScoresLeaderboard(gameId = selectedScoreGameId) {
+      const targetGameId = gameId || GAMES[0].id;
+      selectedScoreGameId = targetGameId;
+      try {
+        const rows = await SupabaseLeaderboardClient.fetchGameScores(targetGameId, 10);
+        gameScoresLiveMode = true;
+        gameScoresCache[targetGameId] = rows;
+        saveState();
+        renderGameScoresLeaderboard();
+        updateSupabaseBadge();
+        pushGameScoresToGame(targetGameId, rows);
+      } catch (err) {
+        gameScoresLiveMode = false;
+        updateSupabaseBadge();
+        renderGameScoresLeaderboard();
+        pushGameScoresToGame(targetGameId, gameScoresCache[targetGameId] || []);
+        console.warn('[Supabase game_scores] fallback to LOCAL CACHE:', err.message);
+      }
+    }
+
+    async function syncGameRunBestScore(gameId, runScore) {
+      const cleanScore = Math.max(0, Math.floor(Number(runScore) || 0));
+      if (!gameId || cleanScore <= 0) return;
+
+      const actorId = currentUser ? currentUser.googleId : getOrCreateLocalGoogleId();
+      const actorNick = currentUser ? currentUser.nickname : 'Guest';
+
+      const list = Array.isArray(gameScoresCache[gameId]) ? [...gameScoresCache[gameId]] : [];
+      const existingIdx = list.findIndex(item => item.googleId === actorId);
+      const prevBest = existingIdx >= 0 ? (Number(list[existingIdx].bestScore) || 0) : 0;
+      const nextBest = Math.max(prevBest, cleanScore);
+
+      if (existingIdx >= 0) {
+        list[existingIdx] = {
+          gameId,
+          googleId: actorId,
+          nickname: actorNick,
+          bestScore: nextBest
+        };
+      } else {
+        list.push({
+          gameId,
+          googleId: actorId,
+          nickname: actorNick,
+          bestScore: nextBest
+        });
+      }
+
+      list.sort((a, b) => b.bestScore - a.bestScore);
+      gameScoresCache[gameId] = list.slice(0, 10);
+      saveState();
+
+      if (selectedScoreGameId === gameId) {
+        renderGameScoresLeaderboard();
+      }
+      pushGameScoresToGame(gameId, gameScoresCache[gameId]);
+
+      try {
+        await SupabaseLeaderboardClient.upsertGameBestScore({
+          gameId,
+          googleId: actorId,
+          nickname: actorNick,
+          bestScore: nextBest
+        });
+        gameScoresLiveMode = true;
+        updateSupabaseBadge();
+        await refreshGameScoresLeaderboard(gameId);
+      } catch (err) {
+        gameScoresLiveMode = false;
+        updateSupabaseBadge();
+        console.warn('[Supabase game_scores Upsert] failed, kept in LOCAL CACHE:', err.message);
+      }
+    }
+
+    function onScoreGameSelectChange(nextGameId) {
+      selectedScoreGameId = nextGameId;
+      renderGameScoresLeaderboard();
+      refreshGameScoresLeaderboard(nextGameId);
+    }
+
+    function renderGameScoresLeaderboard() {
+      const t = I18N[currentLang];
+      const selectEl = document.getElementById('score-game-select');
+      const listEl = document.getElementById('per-game-scores-list');
+      if (!selectEl || !listEl) return;
+
+      if (selectEl.options.length !== GAMES.length) {
+        selectEl.innerHTML = GAMES.map(g => `<option value="${g.id}">${g.emoji} ${g.title[currentLang]}</option>`).join('');
+      } else {
+        Array.from(selectEl.options).forEach(opt => {
+          const g = GAMES.find(item => item.id === opt.value);
+          if (g) opt.textContent = `${g.emoji} ${g.title[currentLang]}`;
+        });
+      }
+      selectEl.value = selectedScoreGameId;
+
+      const rows = (gameScoresCache[selectedScoreGameId] || [])
+        .slice()
+        .sort((a, b) => b.bestScore - a.bestScore)
+        .slice(0, 7);
+
+      if (rows.length === 0) {
+        listEl.innerHTML = `<div class="lb-sub" style="padding: 8px 0;">${t.noGameScoreYet}</div>`;
+        return;
+      }
+
+      listEl.innerHTML = rows.map((r, idx) => `
+        <div class="lb-item">
+          <div class="lb-left">
+            <span class="rank-num rank-${idx + 1}">${idx + 1}</span>
+            <span class="lb-name">${r.nickname}</span>
+          </div>
+          <span class="lb-val">${Number(r.bestScore).toLocaleString()} ${t.ptsUnit}</span>
+        </div>
+      `).join('');
+    }
+
     function getSyncedPlayerPayload() {
       if (!currentUser) {
         return {
@@ -1318,6 +1557,7 @@
         },
         '*'
       );
+      pushGameScoresToTarget(iframeEl.contentWindow, activeGameId);
     }
 
     function buildGameUrlWithLang(baseUrl) {
@@ -1352,6 +1592,7 @@
       localStorage.setItem('portal_accounts_v3', JSON.stringify(accountDirectory));
       localStorage.setItem('portal_game_plays', JSON.stringify(gamePlayCounts));
       localStorage.setItem('portal_player_lb_v3', JSON.stringify(playerLeaderboard));
+      localStorage.setItem('portal_game_scores_v1', JSON.stringify(gameScoresCache));
     }
 
     function syncUserToLeaderboard() {
@@ -1431,6 +1672,8 @@
       document.getElementById('hot-lb-sub').textContent = t.hotLbSub;
       document.getElementById('player-lb-title').textContent = t.playerLbTitle;
       document.getElementById('player-lb-sub').textContent = t.playerLbSub;
+      document.getElementById('game-score-lb-title').textContent = t.gameScoreLbTitle;
+      document.getElementById('game-score-lb-sub').textContent = t.gameScoreLbSub;
       document.getElementById('btn-claim-checkin').textContent = t.checkinBtn;
       document.getElementById('btn-new-tab').textContent = t.newTab;
       document.getElementById('btn-back-lobby').textContent = t.backLobby;
@@ -1529,6 +1772,7 @@
 
       renderGuideSection();
       renderLeaderboards();
+      renderGameScoresLeaderboard();
       renderAdsStatusWidget();
       updateSupabaseBadge();
     }
@@ -1627,6 +1871,10 @@
 
     function launchGamePlayer(game) {
       activeGameId = game.id;
+      selectedScoreGameId = game.id;
+      renderGameScoresLeaderboard();
+      refreshGameScoresLeaderboard(game.id);
+
       const targetUrl = buildGameUrlWithLang(game.url);
       document.getElementById('playing-sync-toast').textContent = '';
       document.getElementById('playing-game-title').textContent = game.title[currentLang];
@@ -1854,34 +2102,63 @@
     }
 
     window.addEventListener('message', (event) => {
-      const iframeWin = document.getElementById('game-iframe')?.contentWindow;
-      if (iframeWin && event.source !== iframeWin) return;
-
       const data = event.data;
       if (!data || data.protocol !== 'POPTOY_ARCADE_V1') return;
 
+      const iframeWin = document.getElementById('game-iframe')?.contentWindow;
+      const isFromEmbeddedIframe = Boolean(iframeWin && event.source === iframeWin);
+
       if (data.type === 'ARCADE_READY') {
-        syncPlayerToGameIframe();
+        if (isFromEmbeddedIframe) {
+          syncPlayerToGameIframe();
+        } else if (data.gameId && event.source) {
+          refreshGameScoresLeaderboard(data.gameId).then(() => {
+            pushGameScoresToTarget(event.source, data.gameId);
+          });
+        }
+        return;
+      }
+
+      if (data.type === 'ARCADE_REQUEST_GAME_SCORES') {
+        const reqGameId = data.gameId || activeGameId;
+        if (!reqGameId) return;
+        if (event.source && Array.isArray(gameScoresCache[reqGameId]) && gameScoresCache[reqGameId].length > 0) {
+          pushGameScoresToTarget(event.source, reqGameId, gameScoresCache[reqGameId]);
+        }
+        refreshGameScoresLeaderboard(reqGameId).then(() => {
+          if (event.source) {
+            pushGameScoresToTarget(event.source, reqGameId, gameScoresCache[reqGameId]);
+          }
+        });
         return;
       }
 
       if (data.type === 'ARCADE_REQUEST_CLOSE') {
-        closeGamePlayer();
+        if (isFromEmbeddedIframe) {
+          closeGamePlayer();
+        }
         return;
       }
 
       if (data.type === 'ARCADE_GAME_OVER') {
-        const game = GAMES.find(g => g.id === (data.gameId || activeGameId));
+        const resolvedGameId = data.gameId || activeGameId;
+        const game = GAMES.find(g => g.id === resolvedGameId);
         if (!game) return;
         const rawScore = Number(data.score);
         if (!Number.isFinite(rawScore) || rawScore <= 0 || rawScore > MAX_SINGLE_RUN_SCORE) return;
         const awarded = Math.floor(rawScore * (game.pointsMultiplier || 1.0));
         awardPlayerPoints(awarded);
+        syncGameRunBestScore(game.id, rawScore).then(() => {
+          if (event.source && !isFromEmbeddedIframe) {
+            pushGameScoresToTarget(event.source, game.id, gameScoresCache[game.id]);
+          }
+        });
       }
     });
 
     renderAll();
     refreshSupabaseLeaderboard();
+    refreshGameScoresLeaderboard(selectedScoreGameId);
   </script>
 </body>
 </html>
