@@ -542,46 +542,25 @@
     // Supabase Project Configuration
     const SUPABASE_PROJECT_ID = 'yyynexvpkqvzefoeirer';
     const SUPABASE_URL = 'https://yyynexvpkqvzefoeirer.supabase.co';
-    const SUPABASE_PUBLISHABLE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl5eW5leHZwa3F2emVmb2VpcmVyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MzQ1NjgsImV4cCI6MjExMjExMDU2OH0.X81gF29JRFWXkZ_or1woaKPwTYM9seJyAIkZxa7qYvg';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_s_dB8KIeCSLnIa7losQk5Q_fQREbKmE';
     const SUPABASE_LEADERBOARD_TABLE = 'player_leaderboard';
 
     let supabaseLiveMode = false;
 
     const SupabaseLeaderboardClient = (function () {
-      function getHeaders(includeAuthBearer = true) {
-        const headers = {
+      function getHeaders() {
+        return {
           'Content-Type': 'application/json',
-          'apikey': SUPABASE_PUBLISHABLE_KEY
+          'apikey': (SUPABASE_PUBLISHABLE_KEY || '').trim()
         };
-        if (includeAuthBearer) {
-          headers['Authorization'] = `Bearer ${SUPABASE_PUBLISHABLE_KEY}`;
-        }
-        return headers;
-      }
-
-      async function requestWithFallback(url, options = {}) {
-        let res = await fetch(url, {
-          ...options,
-          headers: {
-            ...getHeaders(true),
-            ...(options.headers || {})
-          }
-        });
-        if (res.status === 401) {
-          res = await fetch(url, {
-            ...options,
-            headers: {
-              ...getHeaders(false),
-              ...(options.headers || {})
-            }
-          });
-        }
-        return res;
       }
 
       async function fetchTopPlayers(limit = 10) {
         const endpoint = `${SUPABASE_URL}/rest/v1/${SUPABASE_LEADERBOARD_TABLE}?select=google_id,nickname,points,is_vip&order=points.desc&limit=${limit}`;
-        const res = await requestWithFallback(endpoint, { method: 'GET' });
+        const res = await fetch(endpoint, {
+          method: 'GET',
+          headers: getHeaders()
+        });
         if (!res.ok) {
           throw new Error(`Supabase GET failed (${res.status})`);
         }
@@ -605,9 +584,10 @@
           is_vip: Boolean(player.isVip),
           updated_at: new Date().toISOString()
         }];
-        const res = await requestWithFallback(endpoint, {
+        const res = await fetch(endpoint, {
           method: 'POST',
           headers: {
+            ...getHeaders(),
             'Prefer': 'resolution=merge-duplicates,return=representation'
           },
           body: JSON.stringify(payload)
