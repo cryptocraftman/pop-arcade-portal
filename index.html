@@ -877,15 +877,15 @@
         defaultPlays: 695
       },
       {
-        id: 'cyber-drift',
-        title: { zh: 'Pixel Drift 極速甩尾', en: 'Pixel Drift Turbo' },
+        id: 'pixel-drift-turbo',
+        title: { zh: 'Pixel Drift Turbo 極速甩尾', en: 'Pixel Drift Turbo' },
         emoji: '🏎️',
         bg: 'linear-gradient(135deg, #b45309, #f59e0b)',
         desc: {
-          zh: '獨立倉庫擴充遊戲：復古像素風格極速甩尾賽車，收集氮氣衝刺終點線。',
-          en: 'Standalone repo game: retro pixel drift racing—collect nitro boosts and beat the track timer.'
+          zh: '40 條特色賽道（跑圈、山道、西部、櫻花、雨天晴天等）× 5 圈 8 車激戰，重力感應預設開啟與渦輪儲能衝刺。',
+          en: '40 distinct tracks (loops, mountain passes, US west, sakura, rain & sun) × 5 laps with 8 racers, auto tilt gyro & turbo charge.'
         },
-        url: '',
+        url: 'https://poptoyarcade.vercel.app/games/pixel-drift-turbo',
         isVip: true,
         pointsMultiplier: 1.2,
         defaultPlays: 530
@@ -897,9 +897,20 @@
     let currentUser = JSON.parse(localStorage.getItem('portal_user_v3') || 'null');
     let accountDirectory = JSON.parse(localStorage.getItem('portal_accounts_v3') || '{}');
 
-    let gamePlayCounts = JSON.parse(localStorage.getItem('portal_game_plays') || 'null') || {
-      'skyward-dash': 1280, 'neon-galaxy': 840, 'boba-pop-puzzle': 695, 'cyber-drift': 530
-    };
+    const rawPlayCounts = JSON.parse(localStorage.getItem('portal_game_plays') || 'null');
+    let gamePlayCounts = rawPlayCounts
+      ? {
+          'skyward-dash': rawPlayCounts['skyward-dash'] ?? 1280,
+          'neon-galaxy': rawPlayCounts['neon-galaxy'] ?? 840,
+          'boba-pop-puzzle': rawPlayCounts['boba-pop-puzzle'] ?? 695,
+          'pixel-drift-turbo': rawPlayCounts['pixel-drift-turbo'] ?? rawPlayCounts['cyber-drift'] ?? 530
+        }
+      : {
+          'skyward-dash': 1280,
+          'neon-galaxy': 840,
+          'boba-pop-puzzle': 695,
+          'pixel-drift-turbo': 530
+        };
 
     let playerLeaderboard = JSON.parse(localStorage.getItem('portal_player_lb_v3') || 'null') || [
       { googleId: 'seed_1', nickname: 'MochiStar', points: 4850, isVip: true },
