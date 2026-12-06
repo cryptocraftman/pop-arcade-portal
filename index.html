@@ -8,8 +8,6 @@
   <!-- Google AdSense & H5 Games Ads Placement API Loader -->
   <script id="adsense-h5-script" async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4848908656101788"
        crossorigin="anonymous"></script>
-  <!-- Supabase JS v2 -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -191,9 +189,24 @@
     }
 
     .lb-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px; margin-bottom: 18px; }
-    .lb-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); gap: 8px; }
+    .lb-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
     .lb-header h3 { font-size: 15px; font-weight: 800; }
     .lb-sub { font-size: 11px; color: var(--muted); }
+    .cloud-pill {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.16);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      flex-shrink: 0;
+    }
+    .cloud-pill.local {
+      background: rgba(250, 204, 21, 0.14);
+      color: #fde047;
+      border-color: rgba(250, 204, 21, 0.35);
+    }
     .lb-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 13px; }
     .lb-item:last-child { border-bottom: none; }
     .lb-left { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
@@ -214,7 +227,6 @@
       color: #4ade80;
       border: 1px solid rgba(34, 197, 94, 0.35);
       font-weight: 700;
-      flex-shrink: 0;
     }
     .ad-status-pill.sandbox {
       background: rgba(250, 204, 21, 0.14);
@@ -401,10 +413,12 @@
 
         <div class="lb-panel">
           <div class="lb-header">
-            <h3 id="player-lb-title">🏆 玩家積分排行</h3>
-            <span class="ad-status-pill sandbox" id="cloud-lb-badge">LOCAL</span>
+            <div>
+              <h3 id="player-lb-title">🏆 玩家積分排行</h3>
+              <span class="lb-sub" id="player-lb-sub">玩家網名總積分</span>
+            </div>
+            <span class="cloud-pill local" id="supabase-lb-badge" onclick="refreshSupabaseLeaderboard()" title="點擊重新同步 Supabase" style="cursor:pointer;">LOCAL CACHE</span>
           </div>
-          <div style="font-size:11px; color:var(--muted); margin-bottom:10px;" id="player-lb-sub">玩家網名總積分</div>
           <div id="top-players-list"></div>
           <div style="margin-top: 12px;">
             <button class="btn-ghost" id="btn-claim-checkin" style="width:100%; font-size:12px;" onclick="claimDailyPoints()">⭐ 每日簽到 +150 積分</button>
@@ -525,137 +539,88 @@
     const MAX_SINGLE_RUN_SCORE = 50000;
     const DEFAULT_ADSENSE_CLIENT_ID = 'ca-pub-4848908656101788';
 
-    // =========================================================================
-    // Supabase Cloud Leaderboard Config (Bound to PopToy Project)
-    // =========================================================================
+    // Supabase Project Configuration
+    const SUPABASE_PROJECT_ID = 'yyynexvpkqvzefoeirer';
     const SUPABASE_URL = 'https://yyynexvpkqvzefoeirer.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_s_dB8KIeCSLnIa7losQk5Q_fQREbKmE';
-    const SUPABASE_LB_TABLE = 'player_leaderboard';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_s_dB8KIeCSLnIa7losQk5Q_fQREbKmE';
+    const SUPABASE_LEADERBOARD_TABLE = 'player_leaderboard';
+
+    let supabaseLiveMode = false;
 
     const SupabaseLeaderboardClient = (function () {
-      let client = null;
-      let cloudConnected = false;
-
-      function hasValidCreds() {
-        return typeof SUPABASE_URL === 'string' &&
-          SUPABASE_URL.startsWith('https://') &&
-          typeof SUPABASE_ANON_KEY === 'string' &&
-          SUPABASE_ANON_KEY.trim().length > 10;
-      }
-
-      function init() {
-        if (!hasValidCreds()) {
-          cloudConnected = false;
-          return null;
-        }
-        cloudConnected = true;
-        if (!client && window.supabase && typeof window.supabase.createClient === 'function') {
-          try {
-            client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-          } catch (_) {
-            client = null;
-          }
-        }
-        return client;
-      }
-
-      function isConnected() {
-        return cloudConnected;
-      }
-
-      async function fetchTopPlayers(limit = 7) {
-        if (!hasValidCreds()) return null;
-        cloudConnected = true;
-        const sb = init();
-
-        if (sb) {
-          try {
-            const { data, error } = await sb
-              .from(SUPABASE_LB_TABLE)
-              .select('google_id, nickname, points, is_vip')
-              .order('points', { ascending: false })
-              .limit(limit);
-
-            if (!error && Array.isArray(data)) {
-              return data.map(row => ({
-                googleId: row.google_id,
-                nickname: row.nickname || 'Guest',
-                points: Number(row.points) || 0,
-                isVip: Boolean(row.is_vip)
-              }));
-            }
-          } catch (_) {}
-        }
-
-        try {
-          const endpoint = `${SUPABASE_URL}/rest/v1/${SUPABASE_LB_TABLE}?select=google_id,nickname,points,is_vip&order=points.desc&limit=${limit}`;
-          const res = await fetch(endpoint, {
-            headers: {
-              apikey: SUPABASE_ANON_KEY,
-              Authorization: `Bearer ${SUPABASE_ANON_KEY}`
-            }
-          });
-          if (!res.ok) return null;
-          const rows = await res.json();
-          if (!Array.isArray(rows)) return null;
-          return rows.map(row => ({
-            googleId: row.google_id,
-            nickname: row.nickname || 'Guest',
-            points: Number(row.points) || 0,
-            isVip: Boolean(row.is_vip)
-          }));
-        } catch (err) {
-          console.warn('[Supabase LB] Fetch error:', err);
-          return null;
-        }
-      }
-
-      async function upsertPlayerScore(entry) {
-        if (!hasValidCreds() || !entry || !entry.googleId) return false;
-        cloudConnected = true;
-        const safePoints = Math.max(0, Math.min(9999999, Math.floor(Number(entry.points) || 0)));
-        const payload = {
-          google_id: String(entry.googleId).slice(0, 64),
-          nickname: String(entry.nickname || 'Guest').trim().slice(0, 24) || 'Guest',
-          points: safePoints,
-          is_vip: Boolean(entry.isVip),
-          updated_at: new Date().toISOString()
+      function getHeaders(includeAuthBearer = true) {
+        const headers = {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_PUBLISHABLE_KEY
         };
-
-        const sb = init();
-        if (sb) {
-          try {
-            const { error } = await sb
-              .from(SUPABASE_LB_TABLE)
-              .upsert(payload, { onConflict: 'google_id' });
-            if (!error) return true;
-          } catch (_) {}
+        if (includeAuthBearer) {
+          headers['Authorization'] = `Bearer ${SUPABASE_PUBLISHABLE_KEY}`;
         }
+        return headers;
+      }
 
-        try {
-          const endpoint = `${SUPABASE_URL}/rest/v1/${SUPABASE_LB_TABLE}?on_conflict=google_id`;
-          const res = await fetch(endpoint, {
-            method: 'POST',
+      async function requestWithFallback(url, options = {}) {
+        let res = await fetch(url, {
+          ...options,
+          headers: {
+            ...getHeaders(true),
+            ...(options.headers || {})
+          }
+        });
+        if (res.status === 401) {
+          res = await fetch(url, {
+            ...options,
             headers: {
-              apikey: SUPABASE_ANON_KEY,
-              Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-              'Content-Type': 'application/json',
-              Prefer: 'resolution=merge-duplicates,return=minimal'
-            },
-            body: JSON.stringify(payload)
+              ...getHeaders(false),
+              ...(options.headers || {})
+            }
           });
-          return res.ok;
-        } catch (err) {
-          console.warn('[Supabase LB] Upsert error:', err);
-          return false;
         }
+        return res;
+      }
+
+      async function fetchTopPlayers(limit = 10) {
+        const endpoint = `${SUPABASE_URL}/rest/v1/${SUPABASE_LEADERBOARD_TABLE}?select=google_id,nickname,points,is_vip&order=points.desc&limit=${limit}`;
+        const res = await requestWithFallback(endpoint, { method: 'GET' });
+        if (!res.ok) {
+          throw new Error(`Supabase GET failed (${res.status})`);
+        }
+        const rows = await res.json();
+        if (!Array.isArray(rows)) return [];
+        return rows.map(r => ({
+          googleId: String(r.google_id || ''),
+          nickname: String(r.nickname || 'Guest'),
+          points: Number(r.points) || 0,
+          isVip: Boolean(r.is_vip)
+        })).filter(r => r.googleId);
+      }
+
+      async function upsertPlayer(player) {
+        if (!player || !player.googleId) return false;
+        const endpoint = `${SUPABASE_URL}/rest/v1/${SUPABASE_LEADERBOARD_TABLE}?on_conflict=google_id`;
+        const payload = [{
+          google_id: player.googleId,
+          nickname: player.nickname,
+          points: Number(player.points) || 0,
+          is_vip: Boolean(player.isVip),
+          updated_at: new Date().toISOString()
+        }];
+        const res = await requestWithFallback(endpoint, {
+          method: 'POST',
+          headers: {
+            'Prefer': 'resolution=merge-duplicates,return=representation'
+          },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) {
+          throw new Error(`Supabase UPSERT failed (${res.status})`);
+        }
+        return true;
       }
 
       return {
-        init,
-        isConnected,
         fetchTopPlayers,
-        upsertPlayerScore
+        upsertPlayer
       };
     })();
 
@@ -795,13 +760,11 @@
         ],
         guideProTip: '💡 <strong>進階高分秘訣：</strong>高空移動與易碎平台較多時，優先穩住落點再吃道具；每日簽到可額外領取 +150 積分，幫助更快衝上排行榜前列。',
         hotLbTitle: '🔥 遊戲熱度排行', hotLbSub: '依全站遊玩次數',
-        playerLbTitle: '🏆 玩家積分排行', playerLbSub: '跨設備雲端網名總積分',
-        cloudBadgeLive: 'SUPABASE LIVE',
-        cloudBadgeLocal: 'LOCAL CACHE',
+        playerLbTitle: '🏆 玩家積分排行', playerLbSub: '玩家網名總積分',
         checkinBtn: '⭐ 每日簽到 +150 積分', badgeFree: '🆓 免費暢玩',
         badgeVip: '👑 VIP 專屬', playNow: '▶ 立即遊玩', unlockVip: '🔒 開通 VIP 解鎖遊玩',
         playsUnit: '次遊玩', ptsUnit: '分', newTab: '新視窗開啟 ↗', backLobby: '✕ 返回大廳',
-        syncNotice: (pts) => `已同步 +${pts} 積分至雲端排行榜`,
+        syncNotice: (pts) => `已同步 +${pts} 積分至排行榜`,
         adsPanelTitle: '📢 H5 Games Ads 狀態',
         adsBadgeLive: 'READY',
         adsBadgeStandby: 'STANDBY',
@@ -836,8 +799,8 @@
             body: 'PopToy Arcade 是一個專注於輕量化、無需下載、開啟瀏覽器即可遊玩的 HTML5 原創休閒小遊戲大廳，支援桌面鍵盤與手機觸控雙端操作。'
           },
           {
-            title: '2. 統一帳號與跨設備雲端排行榜',
-            body: '透過 Supabase 雲端排行榜與統一玩家中心，你的自訂網名與遊戲積分可跨設備同步保存，讓不同裝置的玩家也能同場比拼高分。'
+            title: '2. 統一帳號與跨遊戲排行榜',
+            body: '透過統一玩家中心，你的自訂網名、遊戲積分與角色解鎖進度會自動同步至各款內嵌遊戲，讓你隨時與其他玩家比拼高分。'
           },
           {
             title: '3. 聯絡與合作',
@@ -851,8 +814,8 @@
             body: '玩家無需註冊即可直接以「Guest（遊客）」身分免費體驗精選遊戲。若選擇使用 Google 帳號登入，本平台僅讀取最小必要識別碼（openid / Google ID）以綁定積分與 VIP 資格，絕不在大廳或排行榜公開你的真實姓名或電子郵件。'
           },
           {
-            title: '2. 雲端同步與本地儲存（LocalStorage）',
-            body: '為實現跨設備排行榜與流暢離線體驗，積分與網名會同步至 Supabase 雲端資料表，同時於瀏覽器 LocalStorage 快取狀態。你可隨時透過「登出」或清除瀏覽器網站資料來移除本地緩存。'
+            title: '2. 本地儲存（LocalStorage）與遊戲進度',
+            body: '為保存你的自訂網名、星幣錢包、解鎖角色及排行榜紀錄，網站會使用瀏覽器的本地儲存功能（LocalStorage）。你可隨時透過「登出」或清除瀏覽器網站資料來移除本地緩存。'
           },
           {
             title: '3. 廣告服務與第三方聲明（AdSense H5 Games Ads）',
@@ -905,13 +868,11 @@
         ],
         guideProTip: '💡 <strong>Pro Strategy Tip:</strong> When moving and fragile platforms appear together, prioritize a clean landing first, then grab fruits—and claim Daily Check-In (+150 pts) to climb faster.',
         hotLbTitle: '🔥 Hot Games Ranking', hotLbSub: 'By total plays',
-        playerLbTitle: '🏆 Top Players Leaderboard', playerLbSub: 'Cross-device cloud nickname score',
-        cloudBadgeLive: 'SUPABASE LIVE',
-        cloudBadgeLocal: 'LOCAL CACHE',
+        playerLbTitle: '🏆 Top Players Leaderboard', playerLbSub: 'Player Nickname Score',
         checkinBtn: '⭐ Daily Check-In +150 Pts', badgeFree: '🆓 FREE TO PLAY',
         badgeVip: '👑 VIP ONLY', playNow: '▶ PLAY NOW', unlockVip: '🔒 UNLOCK WITH VIP',
         playsUnit: 'plays', ptsUnit: 'pts', newTab: 'Open in New Tab ↗', backLobby: '✕ Back to Lobby',
-        syncNotice: (pts) => `Synced +${pts} pts to Cloud Leaderboard`,
+        syncNotice: (pts) => `Synced +${pts} pts to Leaderboard`,
         adsPanelTitle: '📢 H5 Games Ads Status',
         adsBadgeLive: 'READY',
         adsBadgeStandby: 'STANDBY',
@@ -946,8 +907,8 @@
             body: 'PopToy Arcade is an instant-play browser gaming portal featuring original pop-toy themed arcade mini-games. No downloads required—play seamlessly across desktop keyboards and mobile touchscreens.'
           },
           {
-            title: '2. Unified Nickname & Cross-Device Cloud Leaderboard',
-            body: 'Powered by Supabase and our unified player hub, your custom nickname and points sync across devices so players on different devices can compete on a shared leaderboard.'
+            title: '2. Unified Nickname & Cross-Game Leaderboards',
+            body: 'Your chosen gaming nickname, arcade points, and unlocked characters synchronize automatically across embedded mini-games so you can compete fairly on shared leaderboards.'
           },
           {
             title: '3. Contact & Feedback',
@@ -961,8 +922,8 @@
             body: 'You can play featured free games immediately as a "Guest" without signing in. If you sign in with Google, we only request the minimal openid identifier (Google ID) to link your progress and VIP access—your real name and email are never displayed publicly.'
           },
           {
-            title: '2. Cloud Sync & Browser LocalStorage',
-            body: 'To support cross-device leaderboards and fast local caching, scores and nicknames sync with Supabase while keeping a local fallback in browser LocalStorage. You can sign out or clear site data anytime.'
+            title: '2. Browser LocalStorage',
+            body: 'We use browser LocalStorage to save your gaming nickname, star wallet balance, unlocked characters, and local high scores. You can sign out or clear your browser site data at any time to remove stored local data.'
           },
           {
             title: '3. Advertising & Third-Party Services (AdSense H5 Games Ads)',
@@ -1281,6 +1242,62 @@
       { googleId: 'seed_5', nickname: 'CloudHopper', points: 1480, isVip: false }
     ];
 
+    function updateSupabaseBadge() {
+      const badge = document.getElementById('supabase-lb-badge');
+      if (!badge) return;
+      badge.textContent = supabaseLiveMode ? 'SUPABASE LIVE' : 'LOCAL CACHE';
+      badge.className = supabaseLiveMode ? 'cloud-pill' : 'cloud-pill local';
+    }
+
+    async function refreshSupabaseLeaderboard() {
+      try {
+        const cloudRows = await SupabaseLeaderboardClient.fetchTopPlayers(10);
+        supabaseLiveMode = true;
+        if (cloudRows.length > 0) {
+          const mergedMap = new Map();
+          cloudRows.forEach(item => mergedMap.set(item.googleId, item));
+          if (currentUser && currentUser.googleId) {
+            const existingCloud = mergedMap.get(currentUser.googleId);
+            if (!existingCloud || currentUser.points > existingCloud.points) {
+              mergedMap.set(currentUser.googleId, {
+                googleId: currentUser.googleId,
+                nickname: currentUser.nickname,
+                points: currentUser.points,
+                isVip: Boolean(currentUser.isVip)
+              });
+            } else {
+              currentUser.points = Math.max(currentUser.points, existingCloud.points);
+              currentUser.nickname = existingCloud.nickname || currentUser.nickname;
+              currentUser.isVip = Boolean(currentUser.isVip || existingCloud.isVip);
+            }
+          }
+          playerLeaderboard = Array.from(mergedMap.values())
+            .sort((a, b) => b.points - a.points)
+            .slice(0, 10);
+          saveState();
+        }
+        renderLeaderboards();
+        renderAll();
+      } catch (err) {
+        supabaseLiveMode = false;
+        updateSupabaseBadge();
+        console.warn('[Supabase Leaderboard] fallback to LOCAL CACHE:', err.message);
+      }
+    }
+
+    async function pushCurrentUserToSupabase() {
+      if (!currentUser || !currentUser.googleId) return;
+      try {
+        await SupabaseLeaderboardClient.upsertPlayer(currentUser);
+        supabaseLiveMode = true;
+        updateSupabaseBadge();
+      } catch (err) {
+        supabaseLiveMode = false;
+        updateSupabaseBadge();
+        console.warn('[Supabase Upsert] failed, kept in LOCAL CACHE:', err.message);
+      }
+    }
+
     function getSyncedPlayerPayload() {
       if (!currentUser) {
         return {
@@ -1339,7 +1356,6 @@
       currentLang = currentLang === 'zh' ? 'en' : 'zh';
       localStorage.setItem('portal_lang', currentLang);
       renderAll();
-      refreshCloudLeaderboard();
       syncPlayerToGameIframe();
       if (activeInfoTab && !document.getElementById('info-modal').classList.contains('hidden')) {
         renderInfoModalContent(activeInfoTab);
@@ -1377,24 +1393,7 @@
       playerLeaderboard.sort((a, b) => b.points - a.points);
       playerLeaderboard = playerLeaderboard.slice(0, 10);
       saveState();
-
-      SupabaseLeaderboardClient.upsertPlayerScore({
-        googleId: currentUser.googleId,
-        nickname: currentUser.nickname,
-        points: currentUser.points,
-        isVip: currentUser.isVip
-      }).then((ok) => {
-        if (ok) refreshCloudLeaderboard();
-      });
-    }
-
-    async function refreshCloudLeaderboard() {
-      const cloudRows = await SupabaseLeaderboardClient.fetchTopPlayers(7);
-      if (Array.isArray(cloudRows) && cloudRows.length > 0) {
-        playerLeaderboard = cloudRows;
-        localStorage.setItem('portal_player_lb_v3', JSON.stringify(playerLeaderboard));
-        renderLeaderboards();
-      }
+      pushCurrentUserToSupabase();
     }
 
     function awardPlayerPoints(pts) {
@@ -1406,17 +1405,7 @@
         renderAll();
       } else {
         const pending = parseInt(localStorage.getItem('portal_pending_points') || '0', 10);
-        const nextPending = pending + cleanPts;
-        localStorage.setItem('portal_pending_points', String(nextPending));
-        const guestId = getOrCreateLocalGoogleId();
-        SupabaseLeaderboardClient.upsertPlayerScore({
-          googleId: guestId,
-          nickname: 'Guest',
-          points: nextPending,
-          isVip: false
-        }).then((ok) => {
-          if (ok) refreshCloudLeaderboard();
-        });
+        localStorage.setItem('portal_pending_points', String(pending + cleanPts));
       }
       const toast = document.getElementById('playing-sync-toast');
       if (toast) toast.textContent = I18N[currentLang].syncNotice(cleanPts);
@@ -1561,17 +1550,11 @@
       renderGuideSection();
       renderLeaderboards();
       renderAdsStatusWidget();
+      updateSupabaseBadge();
     }
 
     function renderLeaderboards() {
       const t = I18N[currentLang];
-      const cloudBadge = document.getElementById('cloud-lb-badge');
-      if (cloudBadge) {
-        const live = SupabaseLeaderboardClient.isConnected();
-        cloudBadge.textContent = live ? t.cloudBadgeLive : t.cloudBadgeLocal;
-        cloudBadge.className = live ? 'ad-status-pill' : 'ad-status-pill sandbox';
-      }
-
       const sortedGames = [...GAMES].map(g => ({
         ...g, plays: gamePlayCounts[g.id] || g.defaultPlays
       })).sort((a, b) => b.plays - a.plays);
@@ -1715,7 +1698,6 @@
       iframeEl.onload = null;
       iframeEl.src = '';
       document.getElementById('player-modal').classList.add('hidden');
-      refreshCloudLeaderboard();
       AdSenseH5Controller.triggerBreak('exit_game_to_lobby');
     }
 
@@ -1918,9 +1900,8 @@
       }
     });
 
-    SupabaseLeaderboardClient.init();
     renderAll();
-    refreshCloudLeaderboard();
+    refreshSupabaseLeaderboard();
   </script>
 </body>
 </html>
