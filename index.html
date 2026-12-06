@@ -108,15 +108,39 @@
     .portal-layout { display: grid; grid-template-columns: 1fr 340px; gap: 24px; align-items: start; }
     @media (max-width: 900px) { .portal-layout { grid-template-columns: 1fr; } }
     .section-title { font-size: 18px; font-weight: 800; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; }
-    .game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 16px; margin-bottom: 28px; }
+    .game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 16px; margin-bottom: 28px; }
     .game-card {
       background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
       overflow: hidden; display: flex; flex-direction: column; transition: transform 0.18s, border-color 0.18s;
     }
     .game-card:hover { transform: translateY(-4px); border-color: rgba(56, 189, 248, 0.45); }
-    .game-cover { height: 138px; display: flex; align-items: center; justify-content: center; font-size: 52px; position: relative; }
-    .badge-corner { position: absolute; top: 10px; right: 10px; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px; }
-    .badge-free { background: rgba(34, 197, 94, 0.92); color: #fff; }
+    .game-cover {
+      aspect-ratio: 2 / 1;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      background: #0b1120;
+    }
+    .game-cover svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .badge-corner {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      z-index: 4;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+    }
+    .badge-free { background: rgba(34, 197, 94, 0.94); color: #fff; }
     .badge-vip { background: var(--vip); color: #fff; }
     .game-body { padding: 15px; display: flex; flex-direction: column; flex: 1; justify-content: space-between; gap: 12px; }
     .game-title { font-size: 16px; font-weight: 800; margin-bottom: 4px; }
@@ -833,6 +857,250 @@
     let currentLang = normalizeHostLang(localStorage.getItem('portal_lang') || 'zh');
     let activeInfoTab = null;
 
+    // Gameplay Illustration SVG Generator for Each Game Card
+    function getGamePreviewSvg(gameId, lang) {
+      const isEn = lang === 'en';
+      if (gameId === 'skyward-dash') {
+        return `
+          <svg viewBox="0 0 360 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Skyward Dash Gameplay Preview">
+            <defs>
+              <linearGradient id="sdBg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#041527"/>
+                <stop offset="55%" stop-color="#0c4a6e"/>
+                <stop offset="100%" stop-color="#0284c7"/>
+              </linearGradient>
+              <linearGradient id="sdCta" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#38bdf8"/>
+                <stop offset="100%" stop-color="#22c55e"/>
+              </linearGradient>
+            </defs>
+            <rect width="360" height="180" fill="url(#sdBg)"/>
+            <circle cx="38" cy="36" r="1.5" fill="#fff" opacity="0.8"/>
+            <circle cx="92" cy="24" r="2" fill="#fde047" opacity="0.9"/>
+            <circle cx="164" cy="32" r="1.5" fill="#fff" opacity="0.7"/>
+            <circle cx="195" cy="58" r="1.8" fill="#7dd3fc" opacity="0.85"/>
+
+            <!-- Platforms & Jump Arc -->
+            <rect x="24" y="146" width="66" height="10" rx="5" fill="#22c55e" stroke="#bbf7d0" stroke-width="1.2"/>
+            <rect x="116" y="114" width="66" height="10" rx="5" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.2"/>
+            <rect x="34" y="76" width="62" height="10" rx="5" fill="#facc15" stroke="#fef08a" stroke-width="1.2"/>
+            <rect x="126" y="42" width="66" height="10" rx="5" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.2"/>
+
+            <path d="M 58 144 Q 95 92, 144 112 T 72 74" fill="none" stroke="#fde047" stroke-width="2" stroke-dasharray="5 4" opacity="0.85"/>
+
+            <!-- Buddy Character + Power-up & Bomb -->
+            <circle cx="144" cy="96" r="15" fill="rgba(56,189,248,0.28)" stroke="#38bdf8" stroke-width="1.5"/>
+            <text x="144" y="103" font-size="21" text-anchor="middle">🦊</text>
+            <text x="65" y="68" font-size="16" text-anchor="middle">🍓</text>
+            <text x="180" y="76" font-size="15" text-anchor="middle">💣</text>
+            <text x="158" y="34" font-size="15" text-anchor="middle">⭐</text>
+
+            <!-- Right Gameplay Feature Card -->
+            <g transform="translate(216, 12)">
+              <rect x="0" y="0" width="132" height="156" rx="14" fill="rgba(6,14,28,0.92)" stroke="#38bdf8" stroke-width="1.4"/>
+              <text x="66" y="22" fill="#38bdf8" font-size="11.5" font-weight="900" text-anchor="middle">Skyward Dash</text>
+              <text x="66" y="38" fill="#fde047" font-size="8.8" font-weight="800" text-anchor="middle">${isEn ? '10 Pop Buddies Climb' : '10款潮玩角色登空'}</text>
+              <text x="66" y="57" fill="#e2e8f0" font-size="8.3" font-weight="800" text-anchor="middle">${isEn ? '🍓🍍🍑 Fruit Boosts' : '🍓🍍🍑 水果衝刺清炸彈'}</text>
+              <text x="66" y="73" fill="#fca5a5" font-size="8.3" font-weight="800" text-anchor="middle">${isEn ? '💣 Dodge Bombs & Shield' : '💣 閃避炸彈 · 護盾復活'}</text>
+              <text x="66" y="89" fill="#67e8f9" font-size="8.3" font-weight="800" text-anchor="middle">${isEn ? '⭐ Collect Stars to Unlock' : '⭐ 累積星幣解鎖夥伴'}</text>
+              <text x="66" y="105" fill="#94a3b8" font-size="8" font-weight="700" text-anchor="middle">${isEn ? '← → Keys / Touch Tap' : '鍵盤左右 / 觸控跳躍'}</text>
+              <rect x="16" y="122" width="100" height="22" rx="11" fill="url(#sdCta)"/>
+              <text x="66" y="136.5" fill="#061224" font-size="9.5" font-weight="900" text-anchor="middle">${isEn ? 'JUMP · SKY CLIMB' : 'JUMP · 天際衝刺'}</text>
+            </g>
+          </svg>
+        `;
+      }
+
+      if (gameId === 'neon-galaxy') {
+        return `
+          <svg viewBox="0 0 360 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Neon Galaxy Gameplay Preview">
+            <defs>
+              <linearGradient id="ngBg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#09061d"/>
+                <stop offset="55%" stop-color="#1e1b4b"/>
+                <stop offset="100%" stop-color="#3b0764"/>
+              </linearGradient>
+              <linearGradient id="ngCta" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#a855f7"/>
+                <stop offset="100%" stop-color="#ec4899"/>
+              </linearGradient>
+            </defs>
+            <rect width="360" height="180" fill="url(#ngBg)"/>
+            <circle cx="28" cy="28" r="1.5" fill="#c084fc"/>
+            <circle cx="84" cy="54" r="1.8" fill="#38bdf8"/>
+            <circle cx="172" cy="24" r="1.5" fill="#f472b6"/>
+            <circle cx="192" cy="96" r="1.5" fill="#fff"/>
+
+            <!-- Boss / Enemy Drones -->
+            <g transform="translate(110, 38)">
+              <ellipse cx="0" cy="0" rx="34" ry="12" fill="rgba(236,72,153,0.22)" stroke="#f472b6" stroke-width="1.5"/>
+              <text x="0" y="6" font-size="22" text-anchor="middle">👾</text>
+            </g>
+            <text x="48" y="62" font-size="17" text-anchor="middle">🛸</text>
+            <text x="172" y="62" font-size="17" text-anchor="middle">🛸</text>
+
+            <!-- Dual Neon Lasers -->
+            <line x1="101" y1="126" x2="101" y2="54" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+            <line x1="119" y1="126" x2="119" y2="54" stroke="#f472b6" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="110" cy="54" r="8" fill="#fde047" opacity="0.85"/>
+
+            <!-- Player Starfighter -->
+            <circle cx="110" cy="144" r="18" fill="rgba(168,85,247,0.28)" stroke="#c084fc" stroke-width="1.5"/>
+            <text x="110" y="151" font-size="23" text-anchor="middle">🚀</text>
+
+            <!-- Right Gameplay Feature Card -->
+            <g transform="translate(216, 12)">
+              <rect x="0" y="0" width="132" height="156" rx="14" fill="rgba(12,10,30,0.92)" stroke="#a855f7" stroke-width="1.4"/>
+              <text x="66" y="22" fill="#e879f9" font-size="11.5" font-weight="900" text-anchor="middle">Neon Galaxy</text>
+              <text x="66" y="38" fill="#38bdf8" font-size="8.8" font-weight="800" text-anchor="middle">${isEn ? 'Arcade Bullet Hell' : '霓虹星際彈幕射擊'}</text>
+              <text x="66" y="57" fill="#e2e8f0" font-size="8.3" font-weight="800" text-anchor="middle">${isEn ? '⚡ Dual Laser Upgrades' : '⚡ 雙重雷射火力升級'}</text>
+              <text x="66" y="73" fill="#f9a8d4" font-size="8.3" font-weight="800" text-anchor="middle">${isEn ? '👾 Deep Space Boss Waves' : '👾 挑戰深空機甲首領'}</text>
+              <text x="66" y="89" fill="#fde047" font-size="8.3" font-weight="800" text-anchor="middle">${isEn ? '🏆 1.2x Arcade Points' : '🏆 1.2x 專屬積分加成'}</text>
+              <text x="66" y="105" fill="#94a3b8" font-size="8" font-weight="700" text-anchor="middle">${isEn ? 'Drag / Auto-Fire' : '滑動閃避 · 自動連射'}</text>
+              <rect x="16" y="122" width="100" height="22" rx="11" fill="url(#ngCta)"/>
+              <text x="66" y="136.5" fill="#ffffff" font-size="9.5" font-weight="900" text-anchor="middle">${isEn ? 'BLAST · GALAXY' : 'BLAST · 星際出擊'}</text>
+            </g>
+          </svg>
+        `;
+      }
+
+      if (gameId === 'boba-pop-puzzle') {
+        return `
+          <svg viewBox="0 0 360 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Boba Pop Puzzle Gameplay Preview">
+            <defs>
+              <linearGradient id="bobaBg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ffeef6"/>
+                <stop offset="52%" stop-color="#fff6e5"/>
+                <stop offset="100%" stop-color="#eef9ff"/>
+              </linearGradient>
+              <linearGradient id="bobaBanner" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#ff5d9e"/>
+                <stop offset="100%" stop-color="#ff9f43"/>
+              </linearGradient>
+            </defs>
+
+            <rect width="360" height="180" fill="url(#bobaBg)"/>
+
+            <!-- Top Mode Banner -->
+            <rect x="14" y="12" width="194" height="24" rx="12" fill="url(#bobaBanner)"/>
+            <text x="111" y="27.5" fill="#ffffff" font-size="10.2" font-weight="900" text-anchor="middle">
+              ${isEn ? '🍓 5-Mode Cycle · Link 2+' : '🍓 5-Mode Cycle · 連2果消除'}
+            </text>
+
+            <!-- Mini Fruit Grid -->
+            <rect x="14" y="42" width="194" height="124" rx="14" fill="rgba(255,255,255,0.86)" stroke="#ff5d9e" stroke-opacity="0.32" stroke-width="1.5"/>
+
+            <!-- Link Trail -->
+            <polyline points="42,66 90,66 138,104" fill="none" stroke="#ff5d9e" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>
+
+            <!-- Row 1 -->
+            <circle cx="42" cy="66" r="16" fill="#ffffff" stroke="#ff5d9e" stroke-width="2.5"/>
+            <text x="42" y="73" font-size="20" text-anchor="middle">🍓</text>
+            <circle cx="54" cy="54" r="6.5" fill="#ff5d9e"/>
+            <text x="54" y="57.5" fill="#fff" font-size="8" font-weight="900" text-anchor="middle">1</text>
+
+            <circle cx="90" cy="66" r="16" fill="#ffffff" stroke="#ff5d9e" stroke-width="2.5"/>
+            <text x="90" y="73" font-size="20" text-anchor="middle">🍓</text>
+            <circle cx="102" cy="54" r="6.5" fill="#ff5d9e"/>
+            <text x="102" y="57.5" fill="#fff" font-size="8" font-weight="900" text-anchor="middle">2</text>
+
+            <text x="138" y="73" font-size="20" text-anchor="middle">🍑</text>
+            <text x="184" y="73" font-size="20" text-anchor="middle">🥭</text>
+
+            <!-- Row 2 -->
+            <text x="42" y="111" font-size="20" text-anchor="middle">🫐</text>
+            <text x="90" y="111" font-size="20" text-anchor="middle">🥝</text>
+
+            <circle cx="138" cy="104" r="16" fill="#ffffff" stroke="#ff5d9e" stroke-width="2.5"/>
+            <text x="138" y="111" font-size="20" text-anchor="middle">🍓</text>
+            <circle cx="150" cy="92" r="6.5" fill="#ff5d9e"/>
+            <text x="150" y="95.5" fill="#fff" font-size="8" font-weight="900" text-anchor="middle">3</text>
+
+            <text x="184" y="111" font-size="20" text-anchor="middle">🍊</text>
+
+            <!-- Row 3 -->
+            <text x="42" y="149" font-size="20" text-anchor="middle">🍑</text>
+            <text x="90" y="149" font-size="20" text-anchor="middle">🥭</text>
+            <text x="138" y="149" font-size="20" text-anchor="middle">🫐</text>
+            <text x="184" y="149" font-size="20" text-anchor="middle">🥝</text>
+
+            <!-- Right Gameplay Feature Card -->
+            <g transform="translate(216, 12)">
+              <rect x="0" y="0" width="132" height="156" rx="14" fill="rgba(255,255,255,0.94)" stroke="#ff5d9e" stroke-opacity="0.4" stroke-width="1.5"/>
+              <text x="66" y="22" fill="#ff5d9e" font-size="11.2" font-weight="900" text-anchor="middle">Boba Pop Puzzle</text>
+              <text x="66" y="38" fill="#4a2545" font-size="8.8" font-weight="800" text-anchor="middle">${isEn ? '5-Mode Timed Cycle' : '五模式輪番限時闖關'}</text>
+
+              <rect x="12" y="48" width="108" height="16" rx="8" fill="#ff5d9e"/>
+              <text x="66" y="59" fill="#fff" font-size="8.2" font-weight="800" text-anchor="middle">${isEn ? 'Classic · Blitz 15s · Chill' : '經典 · 極速 15s · 休閒'}</text>
+
+              <rect x="12" y="69" width="108" height="16" rx="8" fill="#6366f1"/>
+              <text x="66" y="80" fill="#fff" font-size="8.2" font-weight="800" text-anchor="middle">${isEn ? 'Endless · Inferno 3.0x' : '無限衝刺 · 地獄 3.0x'}</text>
+
+              <text x="66" y="102" fill="#8b5e83" font-size="8.3" font-weight="800" text-anchor="middle">${isEn ? '✨ 8-Way Link + Bonus Sec' : '✨ 8向滑動連消 + 補秒'}</text>
+              <text x="66" y="116" fill="#0d9488" font-size="8.3" font-weight="900" text-anchor="middle">${isEn ? '⚡ Inline Stage Switch' : '⚡ 同屏無縫切換下一局'}</text>
+
+              <rect x="16" y="126" width="100" height="20" rx="10" fill="url(#bobaBanner)"/>
+              <text x="66" y="139.5" fill="#ffffff" font-size="9.5" font-weight="900" text-anchor="middle">${isEn ? 'PLAY · SWEET POP' : 'PLAY · 甜美連消'}</text>
+            </g>
+          </svg>
+        `;
+      }
+
+      // pixel-drift-turbo
+      return `
+        <svg viewBox="0 0 360 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pixel Drift Turbo Gameplay Preview">
+          <defs>
+            <linearGradient id="pdtSky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#311042"/>
+              <stop offset="100%" stop-color="#6366f1"/>
+            </linearGradient>
+            <linearGradient id="pdtRoad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#222836"/>
+              <stop offset="100%" stop-color="#111827"/>
+            </linearGradient>
+            <linearGradient id="pdtCta" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="100%" stop-color="#f59e0b"/>
+            </linearGradient>
+          </defs>
+
+          <rect width="360" height="180" fill="url(#pdtSky)"/>
+          <polygon points="0,72 48,38 98,66 152,32 205,62 230,72" fill="#1e1b4b" opacity="0.9"/>
+
+          <rect x="0" y="72" width="225" height="108" fill="#122b1a"/>
+          <path d="M 16 180 Q 46 118, 108 98 T 192 72 L 222 72 Q 176 112, 146 132 T 98 180 Z" fill="url(#pdtRoad)" stroke="#eab308" stroke-width="2.5"/>
+          <path d="M 56 180 Q 88 118, 134 98 T 206 72" fill="none" stroke="#f8fafc" stroke-width="1.6" stroke-dasharray="7 6" opacity="0.6"/>
+
+          <!-- Boost Pad & Highlighted Player Car -->
+          <polygon points="122,102 131,112 125,112 125,121 119,121 119,112 113,112" fill="#22d3ee"/>
+          <g transform="translate(88, 138) rotate(22)">
+            <ellipse cx="0" cy="0" rx="18" ry="24" fill="rgba(253,224,71,0.22)" stroke="#fde047" stroke-width="1.6"/>
+            <rect x="-10" y="-16" width="20" height="32" rx="6" fill="#38bdf8" stroke="#ffffff" stroke-width="1.6"/>
+            <rect x="-2" y="-15" width="4" height="30" fill="#f43f5e"/>
+            <rect x="-7" y="-7" width="14" height="8" rx="3" fill="#0f172a"/>
+          </g>
+
+          <!-- Right Gameplay Feature Card -->
+          <g transform="translate(216, 12)">
+            <rect x="0" y="0" width="132" height="156" rx="14" fill="rgba(9,14,28,0.92)" stroke="#38bdf8" stroke-width="1.4"/>
+            <text x="66" y="22" fill="#fde047" font-size="11.2" font-weight="900" text-anchor="middle">Pixel Drift Turbo</text>
+            <text x="66" y="38" fill="#38bdf8" font-size="8.8" font-weight="800" text-anchor="middle">${isEn ? '40 Tracks · 8-Car Grid' : '40條賽道 · 8車同步發車'}</text>
+
+            <text x="66" y="56" fill="#e2e8f0" font-size="8.3" font-weight="800" text-anchor="middle">${isEn ? 'Ridge · Sakura · West · Rain' : '山道 · 櫻花 · 西部 · 雨晴'}</text>
+            <text x="66" y="72" fill="#67e8f9" font-size="8.3" font-weight="800" text-anchor="middle">${isEn ? '▲ 5s Arrow · ⚡ Turbo Burst' : '▲ 5秒直加速 · ⚡ 渦輪爆發'}</text>
+            <text x="66" y="88" fill="#fca5a5" font-size="8.3" font-weight="800" text-anchor="middle">${isEn ? '📱 Tilt Gyro + Touch Drift' : '📱 重力感應 + 觸控漂移'}</text>
+
+            <rect x="20" y="96" width="92" height="26" rx="6" fill="#050811" stroke="#475569" stroke-width="1"/>
+            <path d="M 30 116 Q 48 100, 64 109 T 98 102" fill="none" stroke="#eab308" stroke-width="2"/>
+            <circle cx="86" cy="104" r="3.5" fill="#fde047"/>
+
+            <rect x="16" y="128" width="100" height="20" rx="10" fill="url(#pdtCta)"/>
+            <text x="66" y="141.5" fill="#090d16" font-size="9.5" font-weight="900" text-anchor="middle">${isEn ? 'RACE · TURBO DRIFT' : 'RACE · 渦輪競速'}</text>
+          </g>
+        </svg>
+      `;
+    }
+
     const GAMES = [
       {
         id: 'skyward-dash',
@@ -1149,7 +1417,7 @@
         return `
           <div class="game-card">
             <div class="game-cover" style="background: ${game.bg};">
-              <span>${game.emoji}</span>
+              ${getGamePreviewSvg(game.id, currentLang)}
               <span class="badge-corner ${game.isVip ? 'badge-vip' : 'badge-free'}">
                 ${game.isVip ? t.badgeVip : t.badgeFree}
               </span>
